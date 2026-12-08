@@ -1,271 +1,899 @@
 <!DOCTYPE html>
 <html lang="km">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>កំណត់ពេលប្រកួត</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        :root {
-            --bg: var(--tg-theme-bg-color, #f4f6f9);
-            --card: var(--tg-theme-secondary-bg-color, #ffffff);
-            --text: var(--tg-theme-text-color, #1f2937);
-            --hint: var(--tg-theme-hint-color, #6b7280);
-            --accent: var(--tg-theme-button-color, #1e3a8a);
-            --accent-text: var(--tg-theme-button-text-color, #ffffff);
-            --danger: #dc2626;
-            --line: rgba(127, 127, 127, 0.25);
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>khvolleyball</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: var(--tg-theme-secondary-bg-color, #f1f3f6);
+  --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+  --text: var(--tg-theme-text-color, #111827);
+  --hint: var(--tg-theme-hint-color, #8a94a6);
+  --link: var(--tg-theme-link-color, #2481cc);
+  --accent: var(--tg-theme-button-color, #2481cc);
+  --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --danger: var(--tg-theme-destructive-text-color, #e5484d);
+  --sep: var(--tg-theme-section-separator-color, rgba(127,127,127,.16));
+  --header-text: var(--tg-theme-section-header-text-color, var(--hint));
+  --team-a: #2563eb;
+  --team-b: #ea580c;
+  --ok: #16a34a;
+  --warn: #d97706;
+  /* tints (rgba fallbacks; replaced below where color-mix is supported) */
+  --soft: rgba(36,129,204,.10);
+  --fill: rgba(127,127,127,.12);
+  --fill-strong: rgba(127,127,127,.28);
+  --a-bg: rgba(37,99,235,.09);
+  --b-bg: rgba(234,88,12,.10);
+  --danger-bg: rgba(229,72,77,.10);
+  --warn-bg: rgba(217,119,6,.13);
+  --top-bg: rgba(241,243,246,.9);
+  --radius: 16px;
+  --font: 'Kantumruy Pro', 'Noto Sans Khmer', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  :root {
+    --soft: color-mix(in srgb, var(--accent) 11%, transparent);
+    --fill: color-mix(in srgb, var(--text) 7%, transparent);
+    --fill-strong: color-mix(in srgb, var(--text) 20%, transparent);
+    --danger-bg: color-mix(in srgb, var(--danger) 11%, transparent);
+    --top-bg: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
+body { min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+button { font-family: inherit; font-size: inherit; color: inherit; }
+input, select, textarea { font-family: inherit; font-size: 16px; color: var(--text); }
 
-        * { box-sizing: border-box; }
+/* ---------- top bar ---------- */
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+  background: var(--top-bg); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); }
+.brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  color: #fff; background: linear-gradient(135deg, #1e40af, #0f766e); }
+.logo svg { width: 20px; height: 20px; }
+.brand-name { font-weight: 700; font-size: 16px; line-height: 1.15; }
+.brand-sub { font-size: 12px; color: var(--hint); }
+.badge-test { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px;
+  font-weight: 600; color: var(--warn); background: var(--warn-bg); vertical-align: 2px; }
+.me-chip { display: flex; align-items: center; gap: 6px; max-width: 46%; padding: 4px 10px 4px 4px; border: 0;
+  border-radius: 999px; background: var(--card); cursor: pointer; }
+.me-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            padding: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--bg);
-            color: var(--text);
-            font-family: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Battambang', system-ui, sans-serif;
-        }
+/* ---------- layout ---------- */
+main { padding: 4px 12px 16px; max-width: 560px; margin: 0 auto; }
+.card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-height: 26px; }
+.card-title { font-size: 13px; font-weight: 600; color: var(--header-text); }
+.link-btn { border: 0; background: none; padding: 4px 2px; color: var(--link); font-weight: 600; font-size: 14px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.link-btn svg { width: 16px; height: 16px; }
+.link-btn.danger { color: var(--danger); font-weight: 500; font-size: 13px; }
+.link-btn:disabled { opacity: .4; }
+.muted { color: var(--hint); font-size: 13px; }
+.center { text-align: center; }
+.empty { padding: 18px 4px; text-align: center; color: var(--hint); font-size: 14px; }
 
-        .card {
-            width: 100%;
-            max-width: 360px;
-            padding: 24px 20px;
-            border-radius: 20px;
-            background: var(--card);
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-        }
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; color: #fff; border-radius: 20px; padding: 16px 18px;
+  margin-bottom: 12px; background: linear-gradient(135deg, #1e40af 0%, #0f766e 100%); }
+.hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px;
+  border-radius: 50%; background: rgba(255,255,255,.07); pointer-events: none; }
+.hero-label { font-size: 12px; opacity: .8; }
+.hero-date { font-size: 22px; font-weight: 700; margin: 2px 0 8px; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; opacity: .95; }
+.hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero-meta svg { width: 16px; height: 16px; flex: none; }
+.hero-meta a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.progress { height: 6px; border-radius: 999px; background: rgba(255,255,255,.25); margin: 14px 0 8px; overflow: hidden; }
+.progress > i { display: block; height: 100%; border-radius: inherit; background: #fff; transition: width .3s; }
+.hero-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.hero-foot > span { opacity: .9; }
+.hero-edit { position: relative; z-index: 1; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px;
+  font-weight: 600; color: #fff; background: rgba(255,255,255,.18); cursor: pointer; display: inline-flex; gap: 6px;
+  align-items: center; white-space: nowrap; }
+.hero-edit svg { width: 14px; height: 14px; }
 
-        .logo {
-            width: 56px;
-            height: 56px;
-            margin: 0 auto 12px;
-            display: grid;
-            place-items: center;
-            border-radius: 16px;
-            color: #ffffff;
-            background: linear-gradient(135deg, #1e3a8a, #0f766e);
-        }
+/* ---------- lists ---------- */
+.row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; }
+.row + .row { border-top: 1px solid var(--sep); }
+.row .grow { flex: 1; min-width: 0; }
+.row .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .sub { font-size: 12.5px; color: var(--hint); }
+.row.tap { cursor: pointer; }
+.row.sel { margin: 0 -10px; padding: 6px 10px; border-radius: 12px; background: var(--soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent); }
+.row.sel + .row { border-top-color: transparent; }
+.av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  font-weight: 700; font-size: 14px; color: #fff; }
+.av.sm { width: 26px; height: 26px; font-size: 12px; }
+.rank { width: 22px; text-align: center; font-weight: 700; color: var(--hint); flex: none; font-size: 13px; }
+.medal { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  font-size: 12px; font-weight: 700; color: #fff; }
+.m1 { background: linear-gradient(135deg, #f5c542, #d99a07); }
+.m2 { background: linear-gradient(135deg, #c7ccd4, #8d96a3); }
+.m3 { background: linear-gradient(135deg, #e3a06b, #b8692c); }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  color: var(--accent); background: var(--soft); white-space: nowrap; }
+.pill.teal { color: #0f766e; background: rgba(15,118,110,.12); }
+.pill.ok { color: var(--ok); background: rgba(22,163,74,.12); }
+.pill.warn { color: var(--warn); background: var(--warn-bg); }
+.pill.me { color: var(--accent-text); background: var(--accent); }
+.icon-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--hint);
+  display: grid; place-items: center; cursor: pointer; flex: none; }
+.icon-btn:active { background: var(--fill); }
+.icon-btn svg { width: 18px; height: 18px; }
+.amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-        .logo svg { width: 32px; height: 32px; }
+/* ---------- teams & score ---------- */
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.team { border-radius: 14px; padding: 10px 12px; min-height: 80px; min-width: 0; }
+.team.a { background: var(--a-bg); }
+.team.b { background: var(--b-bg); }
+.team h4 { margin: 0 0 6px; font-size: 14px; }
+.team.a h4 { color: var(--team-a); }
+.team.b h4 { color: var(--team-b); }
+.team div { font-size: 14px; line-height: 1.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn { flex: 1; border: 0; border-radius: 12px; padding: 11px 12px; font-weight: 600; cursor: pointer;
+  background: var(--soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn svg { width: 17px; height: 17px; flex: none; }
+.btn.primary { background: var(--accent); color: var(--accent-text); }
+.btn:disabled { opacity: .5; }
+.scoreboard { display: flex; align-items: flex-end; justify-content: center; gap: 22px; margin: 4px 0 10px; }
+.scoreboard .n { font-size: 44px; font-weight: 700; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.scoreboard .t { font-size: 12px; color: var(--hint); text-align: center; margin-top: 4px; }
+.scoreboard .a .n { color: var(--team-a); }
+.scoreboard .b .n { color: var(--team-b); }
+.scoreboard .colon { font-size: 30px; color: var(--hint); padding-bottom: 20px; }
+.chips-label { font-size: 12.5px; color: var(--hint); margin: 10px 0 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 0; border-radius: 10px; padding: 9px 0; min-width: 52px; flex: 1; font-weight: 600; cursor: pointer;
+  background: var(--fill); font-variant-numeric: tabular-nums; }
+.chip.on { background: var(--accent); color: var(--accent-text); }
+.chip.pick { flex: none; padding: 7px 12px; min-width: 0; font-weight: 500; font-size: 14px; }
+.result-row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 14px; }
+.result-row + .result-row { border-top: 1px solid var(--sep); }
+.result-row b { font-variant-numeric: tabular-nums; }
 
-        h1 {
-            margin: 0;
-            text-align: center;
-            font-size: 20px;
-            font-weight: 700;
-        }
+/* ---------- segmented ---------- */
+.seg { display: flex; padding: 3px; border-radius: 12px; background: var(--fill); margin-bottom: 12px; }
+.seg button { flex: 1; border: 0; background: none; padding: 8px 4px; border-radius: 9px; font-weight: 600;
+  font-size: 14px; color: var(--hint); cursor: pointer; }
+.seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 
-        .subtitle {
-            margin: 4px 0 20px;
-            text-align: center;
-            font-size: 14px;
-            color: var(--hint);
-        }
+/* ---------- money ---------- */
+.kv { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; font-size: 14.5px; }
+.kv span:first-child { color: var(--hint); }
+.big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 999px; background: var(--fill); overflow: hidden; margin-top: 8px; }
+.bar > i { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
 
-        .field { margin-bottom: 14px; }
+/* ---------- forms ---------- */
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 13px; font-weight: 600; color: var(--hint); margin-bottom: 6px; }
+.input { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--sep);
+  background: var(--card); outline: none; }
+.input:focus { border-color: var(--accent); }
+textarea.input { min-height: 74px; resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.search { margin-bottom: 8px; }
+select.input { appearance: none; -webkit-appearance: none; }
+.lvl { width: auto; padding: 6px 10px; font-size: 13px; border-radius: 10px; }
+.switch { position: relative; width: 42px; height: 26px; border-radius: 999px; border: 0; flex: none; cursor: pointer;
+  background: var(--fill-strong); transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(16px); }
+.court-opt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid var(--sep); margin-bottom: 8px; background: var(--card); }
+.court-opt.on { border-color: var(--accent); background: var(--soft); }
+.court-opt .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--fill-strong); flex: none; }
+.court-opt.on .dot { border: 5px solid var(--accent); }
+.assign { display: flex; gap: 4px; }
+.assign button { border: 0; border-radius: 8px; width: 34px; height: 30px; font-weight: 700; cursor: pointer;
+  background: var(--fill); color: var(--hint); }
+.assign button.on-a { background: var(--team-a); color: #fff; }
+.assign button.on-b { background: var(--team-b); color: #fff; }
+.assign button.on-x { background: var(--fill-strong); color: var(--text); }
 
-        .field label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
-            font-size: 14px;
-            font-weight: 600;
-        }
+/* ---------- tab bar ---------- */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--sep); }
+.tabbar button { flex: 1; border: 0; background: none; padding: 4px 0; display: flex; flex-direction: column;
+  align-items: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--hint); cursor: pointer; }
+.tabbar button svg { width: 23px; height: 23px; }
+.tabbar button.on { color: var(--accent); font-weight: 600; }
 
-        .icon { width: 18px; height: 18px; color: var(--accent); flex: none; }
+/* ---------- sheet ---------- */
+.overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.38); opacity: 0; pointer-events: none;
+  transition: opacity .2s; }
+.overlay.open { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 88vh; overflow-y: auto;
+  background: var(--bg); border-radius: 20px 20px 0 0; padding: 8px 14px calc(18px + env(safe-area-inset-bottom));
+  transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1); max-width: 560px; margin: 0 auto; }
+.sheet.open { transform: none; }
+body.has-fallback-main .sheet { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+body.sheet-open .fallback-main { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.grab { width: 38px; height: 5px; border-radius: 999px; background: var(--fill-strong); margin: 2px auto 10px; }
+.sheet h3 { margin: 0 0 12px; font-size: 18px; }
 
-        .row { display: flex; gap: 12px; }
-        .row .field { flex: 1; }
-
-        input[type="date"],
-        input[type="time"] {
-            width: 100%;
-            padding: 12px;
-            border: 1.5px solid var(--line);
-            border-radius: 12px;
-            background: transparent;
-            color: var(--text);
-            font-size: 16px;
-            font-weight: 600;
-            font-family: inherit;
-            text-align: center;
-            outline: none;
-            transition: border-color 0.2s ease;
-        }
-
-        input:focus { border-color: var(--accent); }
-
-        .save {
-            width: 100%;
-            margin-top: 8px;
-            padding: 14px;
-            border: none;
-            border-radius: 12px;
-            background: var(--accent);
-            color: var(--accent-text);
-            font-size: 16px;
-            font-weight: 700;
-            font-family: inherit;
-            cursor: pointer;
-            transition: transform 0.15s ease, opacity 0.15s ease;
-        }
-
-        .save:active { transform: scale(0.98); }
-        .save:disabled { opacity: 0.6; cursor: default; }
-
-        .error {
-            min-height: 20px;
-            margin-top: 10px;
-            font-size: 13px;
-            color: var(--danger);
-            text-align: center;
-        }
-    </style>
+/* ---------- misc ---------- */
+.toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 30;
+  transform: translate(-50%, 20px); opacity: 0; max-width: 88%; padding: 10px 16px; border-radius: 12px;
+  background: rgba(17,24,39,.92); color: #fff; font-size: 14px; transition: all .2s; pointer-events: none; text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: rgba(185,28,28,.95); }
+.state-screen { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 24px; text-align: center; }
+.state-screen .logo { width: 56px; height: 56px; border-radius: 16px; }
+.state-screen .logo svg { width: 32px; height: 32px; }
+.state-screen h2 { margin: 0; font-size: 18px; }
+.spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--fill); border-top-color: var(--accent);
+  animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fallback-main { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 25;
+  border: 0; border-radius: 14px; padding: 14px; font-weight: 700; font-size: 16px; color: #fff;
+  background: var(--accent); display: none; box-shadow: 0 6px 18px rgba(0,0,0,.12); cursor: pointer; }
+body.has-fallback-main main { padding-bottom: 72px; }
+.foot-note { font-size: 12.5px; color: var(--hint); display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.foot-note svg { width: 14px; height: 14px; flex: none; }
+.star { color: #f5b301; display: inline-flex; width: 15px; height: 15px; }
+</style>
 </head>
-
 <body>
-    <main class="card">
-        <div class="logo"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.75"/><path d="M12 12C9.4 9.9 8.6 6.6 9.7 3.6"/><path d="M12 12c3.2-.9 6.3 0 8.4 2.3"/><path d="M12 12c-.4 3.3-2.5 5.9-5.8 7.1"/><path d="M15.6 4c1 2.9.4 5.8-1.6 8.3"/><path d="M19.3 17c-2.3-1.3-4.8-1.6-7.3-1"/><path d="M4.1 15.8c.9-2.8 3-4.6 5.9-5.3"/></svg></div>
-        <h1>កំណត់ពេលប្រកួត</h1>
-        <p class="subtitle">ជ្រើសថ្ងៃ និងម៉ោងប្រកួតមិត្តភាព</p>
+<header class="top" id="top" hidden>
+  <div class="brand">
+    <div class="logo" id="logoTop"></div>
+    <div style="min-width:0">
+      <div class="brand-name">khvolleyball<span class="badge-test" id="testBadge" hidden>Test</span></div>
+      <div class="brand-sub" id="groupLabel"></div>
+    </div>
+  </div>
+  <button class="me-chip" id="meChip" type="button" aria-label="ខ្ញុំគឺ"></button>
+</header>
+<main id="view"></main>
+<button class="fallback-main" id="fallbackMain" type="button"></button>
+<nav class="tabbar" id="tabbar" hidden></nav>
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
 
-        <div class="field">
-            <label for="matchDate"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg>ថ្ងៃប្រកួត</label>
-            <input type="date" id="matchDate">
-        </div>
+<script>
+(() => {
+"use strict";
 
-        <div class="row">
-            <div class="field">
-                <label for="timeFrom"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>ចាប់ផ្តើម</label>
-                <input type="time" id="timeFrom" value="18:30">
-            </div>
-            <div class="field">
-                <label for="timeEnd"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>បញ្ចប់</label>
-                <input type="time" id="timeEnd" value="20:30">
-            </div>
-        </div>
+// ------------------------------------------------------------------ config
+const DEFAULT_API = "https://khvolleyball-telegram-bot.onrender.com";
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+const params = new URLSearchParams(location.search);
+// Overrides only work when the page itself runs on this computer (for testing).
+const API_BASE = (LOCAL && params.get("api")) || DEFAULT_API;
+const REFRESH_MS = 20000;
 
-        <button class="save" id="saveBtn" type="button">រក្សាទុក</button>
-        <div class="error" id="errorMsg" role="alert"></div>
-    </main>
+const tg = (window.Telegram && window.Telegram.WebApp) || {};
+const INIT_DATA = tg.initData || (LOCAL && params.get("initData")) || "";
+const hasMainButton = !!(tg.MainButton && tg.initData && tg.platform && tg.platform !== "unknown");
 
-    <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        tg.ready();
+// ------------------------------------------------------------------ icons
+const I = {
+  ball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12C9.4 9.9 8.6 6.6 9.7 3.4"/><path d="M12 12c3.2-.9 6.3 0 8.5 2.3"/><path d="M12 12c-.4 3.3-2.5 5.9-5.9 7.1"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8.5 16v-5M13 16V8M17.5 16v-3"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/><path d="M6 6l9-3 1.5 3"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.3 1 4.5 3l2 4c1.2 2 2.5 3 4.5 3H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4C15 7.5 16 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7-3 0-4.8-1.6-6-4l-1.6-3.3a1.5 1.5 0 0 1 2.6-1.4L8 15"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
+};
 
-        const SERVER_URL = "https://khvolleyball-telegram-bot.onrender.com/save-time";
-        const SAVE_LABEL = "រក្សាទុក";
+// ------------------------------------------------------------------ text
+const KH_DAYS = ["អាទិត្យ", "ច័ន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍"];
+const KH_MONTHS = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
+const ERRORS = {
+  invalid_init_data: "សូមបើក App ពីប៊ូតុងក្នុង Group ម្ដងទៀត។",
+  invalid_user: "សូមបើក App ពីប៊ូតុងក្នុង Group ម្ដងទៀត។",
+  invalid_ref: "សូមបើក App ពីប៊ូតុងក្នុង Group។",
+  not_allowed: "សូមបើក App ពីប៊ូតុងក្នុង Group។",
+  wrong_group: "App នេះសម្រាប់ Group ក្រុមបាល់ទះប៉ុណ្ណោះ។",
+  not_a_member_of_target_chat: "អ្នកត្រូវតែជាសមាជិក Group ក្រុមបាល់ទះ។",
+  full: "បញ្ជីពេញ 10 នាក់ហើយ។",
+  not_on_list: "ឈ្មោះនេះមិនមានក្នុងបញ្ជីទេ។",
+  bad_names: "សូមវាយឈ្មោះអោយបានត្រឹមត្រូវ (ឈ្មោះខ្លះត្រូវនឹងច្រើននាក់)។",
+  missing_date_or_time: "សូមបំពេញថ្ងៃ និងម៉ោង។",
+  no_court: "រកមិនឃើញតារាងនេះទេ។",
+  need_players: "ត្រូវការយ៉ាងហោចណាស់ 2 នាក់ ដើម្បីចាប់គូ។",
+  bad_teams: "សូមដាក់កីឡាករអោយមានទាំងក្រុម A និងក្រុម B។",
+  bad_score: "ពិន្ទុមិនត្រឹមត្រូវ។",
+  no_teams: "មិនទាន់មានការចាប់គូទេ។ សូមចាប់គូជាមុនសិន។",
+  nothing_to_undo: "មិនមានពិន្ទុដែលអាចលុបបានទេ។",
+  mvp_closed: "ការបោះឆ្នោតបានបិទហើយ។",
+  admin_only: "សម្រាប់អ្នកគ្រប់គ្រងប៉ុណ្ណោះ។",
+  bad_amount: "សូមបញ្ចូលចំនួនលុយជាលេខ។",
+  no_players: "មិនទាន់មានអ្នកចុះឈ្មោះថ្ងៃនេះទេ។",
+  own_or_admin: "មានតែម្ចាស់ឈ្មោះ ឬអ្នកគ្រប់គ្រងដែលអាចសម្គាល់បាន។",
+  no_calc: "សូមគណនាលុយជាមុនសិន។",
+  unknown_player: "រកមិនឃើញឈ្មោះនេះក្នុងបញ្ជីកីឡាករ។",
+  name_taken: "ឈ្មោះនេះភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ។",
+  bad_level: "កម្រិតមិនត្រឹមត្រូវ។",
+  bad_name: "សូមបញ្ចូលឈ្មោះ។",
+  bad_court: "ឈ្មោះ ឬតំណ Map មិនត្រឹមត្រូវ (ត្រូវចាប់ផ្តើមដោយ https://)។",
+  too_many_requests: "ចុចលឿនពេក។ សូមរង់ចាំបន្តិច។",
+  server_error: "Server មានបញ្ហា។ សូមសាកម្ដងទៀត។",
+  network: "មិនអាចភ្ជាប់ Server បាន។ សូមពិនិត្យអ៊ីនធឺណិត។",
+};
 
-        // Messages for the error codes the bot server returns.
-        const ERRORS = {
-            invalid_init_data: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Telegram ម្ដងទៀត។",
-            invalid_user: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Telegram ម្ដងទៀត។",
-            invalid_ref: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Group។",
-            wrong_group: "ផ្ទាំងនេះសម្រាប់ Group ក្រុមបាល់ទះប៉ុណ្ណោះ។",
-            not_allowed: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Group។",
-            not_a_member_of_target_chat: "អ្នកត្រូវតែជាសមាជិក Group ក្រុមបាល់ទះ។",
-            missing_date_or_time: "សូមបំពេញថ្ងៃ និងម៉ោង។",
-            too_many_requests: "ទើបតែមានគេកំណត់។ សូមរង់ចាំ 10 វិនាទី ហើយសាកម្ដងទៀត។",
-            bad_body_size: "ទិន្នន័យមិនត្រឹមត្រូវ។",
-            invalid_json: "ទិន្នន័យមិនត្រឹមត្រូវ។",
-            server_error: "Server មានបញ្ហា។ សូមសាកម្ដងទៀត។"
-        };
+// ------------------------------------------------------------------ helpers
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " ៛";
+const PALETTE = ["#2563eb", "#0d9488", "#7c3aed", "#db2777", "#ea580c", "#16a34a", "#0891b2", "#9333ea", "#ca8a04", "#dc2626"];
+function hue(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function initial(name) {
+  let s = String(name);
+  try { s = s.replace(/[^\p{L}\p{N}]/gu, ""); } catch (e) { }
+  return esc((Array.from(s)[0] || "?").toUpperCase());
+}
+function avatar(name, cls = "") { return `<div class="av ${cls}" style="background:${hue(name)}">${initial(name)}</div>`; }
+function haptic(kind) {
+  const h = tg.HapticFeedback; if (!h || !tg.initData) return;
+  try {
+    if (kind === "ok") h.notificationOccurred("success");
+    else if (kind === "error" || kind === "warning") h.notificationOccurred(kind);
+    else h.impactOccurred(kind || "light");
+  } catch (e) { }
+}
+function supports(v) { try { return typeof tg.isVersionAtLeast === "function" && tg.isVersionAtLeast(v); } catch (e) { return false; } }
+function confirmBox(text, cb) {
+  if (tg.initData && supports("6.2")) tg.showConfirm(text, (ok) => { if (ok) cb(); });
+  else if (window.confirm(text)) cb();
+}
+let toastTimer = null;
+function toast(text, isErr) {
+  if (!text) return;
+  const t = $("toast"); t.textContent = text; t.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 2600);
+}
+function parseDMY(txt) {
+  const m = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(txt || "");
+  if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]);
+  return isNaN(d) ? null : d;
+}
+function prettyDate(txt) {
+  const d = parseDMY(txt);
+  if (!d) return txt || "មិនទាន់កំណត់ថ្ងៃ";
+  return `${KH_DAYS[d.getDay()]} ${String(d.getDate()).padStart(2, "0")} ${KH_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+function to24(t) {
+  const m = /(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(t || ""); if (!m) return "";
+  let h = +m[1]; const ap = (m[3] || "").toUpperCase();
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}
+function to12(t) {
+  const [hh, mm] = t.split(":"); let h = parseInt(hh, 10); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+  return `${String(h).padStart(2, "0")}:${mm} ${ap}`;
+}
+function ref() {
+  let r = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+  if (!r) r = params.get("tgWebAppStartParam") || "";
+  if (!r && INIT_DATA) { try { r = new URLSearchParams(INIT_DATA).get("start_param") || ""; } catch (e) { } }
+  if (!r && LOCAL) r = params.get("ref") || "";
+  if (!r) {
+    let uid = tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+    if (!uid && INIT_DATA) { try { uid = JSON.parse(new URLSearchParams(INIT_DATA).get("user") || "{}").id; } catch (e) { } }
+    if (uid) r = "p" + uid;
+  }
+  return r;
+}
 
-        const saveBtn = document.getElementById("saveBtn");
-        const errorMsg = document.getElementById("errorMsg");
-        document.getElementById("matchDate").valueAsDate = new Date();
-        saveBtn.addEventListener("click", submitData);
+// ------------------------------------------------------------------ api
+let S = null;           // latest snapshot from the server
+let busy = false;
+async function call(action, data = {}, opts = {}) {
+  if (busy && !opts.quiet) return null;
+  if (!opts.quiet) { busy = true; setMainBusy(true); }
+  try {
+    const res = await fetch(`${API_BASE}/api/${action}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ initData: INIT_DATA, ref: ref() }, data)),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      const msg = ERRORS[out.error] || `${ERRORS.server_error} (${res.status})`;
+      if (opts.fatal) throw { msg, code: out.error };
+      if (!opts.quiet) { toast(msg, true); haptic("error"); }
+      return null;
+    }
+    S = out.state;
+    if (!(opts.quiet && userIsTyping())) render();
+    if (out.toast && !opts.quiet) { toast(out.toast); haptic("ok"); }
+    return out;
+  } catch (e) {
+    if (opts.fatal) throw (e && e.msg ? e : { msg: ERRORS.network });
+    if (!opts.quiet) { toast(ERRORS.network, true); haptic("error"); }
+    return null;
+  } finally {
+    if (!opts.quiet) { busy = false; setMainBusy(false); }
+  }
+}
+function userIsTyping() {
+  const a = document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
 
-        function showError(text) {
-            errorMsg.textContent = text;
-            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
-        }
+// ------------------------------------------------------------------ main button
+let mainHandler = null;
+let sheetMain = null;
+const fb = $("fallbackMain");
+function setMain(text, handler, opts = {}) {
+  mainHandler = handler;
+  const color = opts.danger ? "#e5484d" : ((tg.themeParams && tg.themeParams.button_color) || "#2481cc");
+  if (hasMainButton) {
+    if (!text) { tg.MainButton.hide(); return; }
+    tg.MainButton.setParams({ text, color, text_color: "#ffffff", is_active: !opts.disabled, is_visible: true });
+  } else {
+    fb.style.display = text ? "block" : "none";
+    document.body.classList.toggle("has-fallback-main", !!text);
+    fb.textContent = text || ""; fb.style.background = color; fb.disabled = !!opts.disabled;
+    fb.style.opacity = opts.disabled ? .55 : 1;
+  }
+}
+function setMainBusy(on) {
+  try {
+    if (hasMainButton) { if (on) tg.MainButton.showProgress(false); else tg.MainButton.hideProgress(); }
+    else fb.disabled = on;
+  } catch (e) { }
+}
+function onMain() { if (mainHandler && !busy) { haptic("medium"); mainHandler(); } }
+if (hasMainButton) tg.MainButton.onClick(onMain); else fb.addEventListener("click", onMain);
 
-        function setBusy(busy) {
-            saveBtn.disabled = busy;
-            saveBtn.textContent = busy ? "កំពុងរក្សាទុក…" : SAVE_LABEL;
-        }
+// ------------------------------------------------------------------ sheet
+let sheetOpen = false;
+function openSheet(html, bind) {
+  $("sheet").innerHTML = '<div class="grab"></div>' + html;
+  $("sheet").classList.add("open"); $("overlay").classList.add("open"); sheetOpen = true;
+  document.body.classList.add("sheet-open");
+  if (tg.BackButton && tg.initData) { try { tg.BackButton.show(); } catch (e) { } }
+  if (bind) bind($("sheet"));
+  renderMain();
+}
+function closeSheet() {
+  $("sheet").classList.remove("open"); $("overlay").classList.remove("open"); sheetOpen = false; sheetMain = null;
+  document.body.classList.remove("sheet-open");
+  if (tg.BackButton && tg.initData) { try { tg.BackButton.hide(); } catch (e) { } }
+  if (document.activeElement) document.activeElement.blur();
+  render();
+}
+$("overlay").addEventListener("click", closeSheet);
+if (tg.BackButton && tg.BackButton.onClick) tg.BackButton.onClick(closeSheet);
 
-        function getRef() {
-            let ref = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
-            if (!ref && tg.initData) {
-                try { ref = new URLSearchParams(tg.initData).get("start_param") || ""; } catch (e) {}
-            }
-            if (!ref && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-                ref = "p" + tg.initDataUnsafe.user.id;
-            }
-            return ref;
-        }
+// ------------------------------------------------------------------ tabs
+const TABS = [
+  { id: "home", label: "វត្តមាន", icon: I.users },
+  { id: "match", label: "ប្រកួត", icon: I.ball },
+  { id: "stats", label: "ស្ថិតិ", icon: I.chart },
+  { id: "money", label: "លុយ", icon: I.wallet },
+  { id: "admin", label: "គ្រប់គ្រង", icon: I.shield, admin: true },
+];
+let tab = (LOCAL && params.get("tab")) || "home";
+let statsRange = "today";
+let pickedScore = null;
+let adminSearch = "";
 
-        async function submitData() {
-            errorMsg.textContent = "";
-            const dateVal = document.getElementById("matchDate").value;
-            const fromVal = document.getElementById("timeFrom").value;
-            const endVal = document.getElementById("timeEnd").value;
+function renderTabbar() {
+  const visible = TABS.filter((t) => !t.admin || (S && S.me.is_admin));
+  $("tabbar").innerHTML = visible.map((t) =>
+    `<button type="button" data-tab="${t.id}" class="${t.id === tab ? "on" : ""}">${t.icon}<span>${t.label}</span></button>`).join("");
+}
+$("tabbar").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  if (tab !== b.dataset.tab) { tab = b.dataset.tab; haptic("light"); render(); window.scrollTo({ top: 0 }); }
+});
 
-            if (!dateVal || !fromVal || !endVal) {
-                showError("សូមបំពេញថ្ងៃ និងម៉ោងអោយគ្រប់។");
-                return;
-            }
-            if (endVal <= fromVal) {
-                showError("ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។");
-                return;
-            }
-            const ref = getRef();
-            if (!ref || !tg.initData) {
-                showError(ERRORS.invalid_init_data);
-                return;
-            }
+function render() {
+  if (!S) return;
+  $("top").hidden = false; $("tabbar").hidden = false;
+  $("testBadge").hidden = S.group.official;
+  $("groupLabel").textContent = S.group.label;
+  const me = S.me.on_roster || S.me.linked || S.me.display;
+  $("meChip").innerHTML = `${avatar(me, "sm")}<span>${esc(me)}</span>`;
+  if (tab === "admin" && !S.me.is_admin) tab = "home";
+  renderTabbar();
+  const views = { home: viewHome, match: viewMatch, stats: viewStats, money: viewMoney, admin: viewAdmin };
+  $("view").innerHTML = (views[tab] || viewHome)();
+  renderMain();
+}
 
-            setBusy(true);
-            try {
-                const response = await fetch(SERVER_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        date: formatDate(dateVal),
-                        time: `${convertTo12Hour(fromVal)} - ${convertTo12Hour(endVal)}`,
-                        ref: ref,
-                        initData: tg.initData
-                    })
-                });
-                const result = await response.json().catch(() => ({}));
-                if (response.ok && result.ok) {
-                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-                    tg.showPopup({
-                        title: "រួចរាល់",
-                        message: "បានកំណត់ពេលប្រកួត។",
-                        buttons: [{ type: "ok" }]
-                    }, () => tg.close());
-                } else {
-                    setBusy(false);
-                    showError(ERRORS[result.error] || `មិនអាចរក្សាទុកបាន (${response.status})។`);
-                }
-            } catch (err) {
-                setBusy(false);
-                showError("មិនអាចភ្ជាប់ Server បាន។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត។");
-            }
-        }
+function renderMain() {
+  if (!S) { setMain(""); return; }
+  if (sheetOpen) { if (sheetMain) setMain(sheetMain.text, sheetMain.fn); else setMain(""); return; }
+  if (tab === "home") {
+    if (S.me.on_roster) setMain("ដកឈ្មោះខ្លួនឯង", () => confirmBox("ដកឈ្មោះអ្នកចេញពីវត្តមានថ្ងៃនេះ?", () => call("leave")), { danger: true });
+    else if (S.roster.length >= S.max) setMain(`បញ្ជីពេញ ${S.max} នាក់`, null, { disabled: true });
+    else setMain("ចុះឈ្មោះខ្លួនឯង", () => call("join"));
+  } else if (tab === "match") {
+    if (pickedScore && S.teams.a.length && S.teams.b.length) setMain(`រក្សាទុកពិន្ទុ ${scoreLabel(pickedScore)}`, saveScore);
+    else setMain("");
+  } else if (tab === "money") {
+    const m = S.money; const mine = S.me.on_roster;
+    if (!m) setMain("គណនាលុយ", openCalc);
+    else {
+      const row = mine && m.rows.find((r) => r.name === mine);
+      if (row && !row.paid) setMain(`ខ្ញុំបានបង់ ${money(row.amount)} ហើយ`, () => call("paid", { name: mine }));
+      else setMain("");
+    }
+  } else setMain("");
+}
 
-        function formatDate(dateString) {
-            const [y, m, d] = dateString.split("-");
-            return `${d}/${m}/${y}`;
-        }
+// ------------------------------------------------------------------ home
+function viewHome() {
+  const m = S.match; const n = S.roster.length; const pct = Math.min(100, Math.round((n / S.max) * 100));
+  const court = m.court
+    ? `<span>${I.pin}${esc(m.court.name)}${m.court.link ? ` · <a href="#" data-act="map">Map</a>` : ""}</span>`
+    : `<span>${I.pin}មិនទាន់ជ្រើសតារាង</span>`;
+  const rows = S.roster.map((p) => `
+    <div class="row">
+      ${avatar(p.name)}
+      <div class="grow"><div class="name">${esc(p.name)}</div></div>
+      ${p.mine ? '<span class="pill me">ខ្ញុំ</span>' : ""}
+      ${p.tags.map((t) => `<span class="pill teal">${esc(t)}</span>`).join(" ")}
+      <button class="icon-btn" type="button" data-act="remove" data-name="${esc(p.name)}" aria-label="ដកឈ្មោះ">${I.x}</button>
+    </div>`).join("");
+  return `
+    <section class="hero">
+      <div class="hero-label">ការប្រកួតបន្ទាប់</div>
+      <div class="hero-date">${esc(prettyDate(m.date))}</div>
+      <div class="hero-meta"><span>${I.clock}${esc(m.time || "មិនទាន់កំណត់ម៉ោង")}</span>${court}</div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      <div class="hero-foot"><span>${n}/${S.max} នាក់ · នៅសល់ ${Math.max(0, S.max - n)} កន្លែង</span>
+        <button class="hero-edit" type="button" data-act="edit-time">${I.edit}កែពេល/តារាង</button></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><span class="card-title">វត្តមានថ្ងៃនេះ · ${n}/${S.max}</span>
+        <button class="link-btn" type="button" data-act="friends" ${n >= S.max ? "disabled" : ""}>${I.plus}បញ្ចូលមិត្ត</button></div>
+      ${rows || '<div class="empty">មិនទាន់មានអ្នកចុះឈ្មោះ។<br>ចុចប៊ូតុងខាងក្រោមដើម្បីចុះឈ្មោះ។</div>'}
+    </section>
+    <div class="center"><button class="link-btn danger" type="button" data-act="clear">${I.refresh}សម្អាតទិន្នន័យថ្ងៃនេះ</button></div>`;
+}
 
-        function convertTo12Hour(time24) {
-            const [hours, minutes] = time24.split(":");
-            let h = parseInt(hours, 10);
-            const ampm = h >= 12 ? "PM" : "AM";
-            h = h % 12 || 12;
-            return `${h < 10 ? "0" + h : h}:${minutes} ${ampm}`;
-        }
-    </script>
+// ------------------------------------------------------------------ match
+const WIN = [[2, 0], [2, 1], [3, 0], [3, 1], [3, 2]];
+const TIE = [[1, 1], [2, 2], [3, 3]];
+function scoreLabel([a, b]) { return a === b ? `ស្មើ ${a}–${b}` : a > b ? `A ${a}–${b}` : `B ${b}–${a}`; }
+function viewMatch() {
+  const t = S.teams; const has = t.a.length && t.b.length;
+  const list = (arr) => arr.length ? arr.map((p) => `<div>${esc(p)}</div>`).join("") : '<div class="muted">-</div>';
+  const chip = ([a, b], label) => {
+    const on = pickedScore && pickedScore[0] === a && pickedScore[1] === b;
+    return `<button type="button" class="chip ${on ? "on" : ""}" data-act="pick" data-a="${a}" data-b="${b}">${label}</button>`;
+  };
+  const [sa, sb] = pickedScore || ["–", "–"];
+  const results = S.results.map(([a, b], i) => `<div class="result-row"><span>ប្រកួតទី ${i + 1}</span><b>${a === b ? `ស្មើ ${a} – ${b}` : `A ${a} – ${b} B`}</b></div>`).reverse().join("");
+  return `
+    <section class="card">
+      <div class="card-head"><span class="card-title">ក្រុមថ្ងៃនេះ${has ? ` · ${t.a.length} ទល់ ${t.b.length}` : ""}</span></div>
+      ${has ? `<div class="teams"><div class="team a"><h4>ក្រុម A</h4>${list(t.a)}</div><div class="team b"><h4>ក្រុម B</h4>${list(t.b)}</div></div>`
+            : '<div class="empty">មិនទាន់ចាប់គូទេ។</div>'}
+      <div class="btn-row">
+        <button class="btn" type="button" data-act="shuffle">${I.shuffle}${has ? "ចាប់គូម្ដងទៀត" : "ចាប់គូ"}</button>
+        <button class="btn" type="button" data-act="manual">${I.hand}ចាប់គូដោយដៃ</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><span class="card-title">កត់ពិន្ទុ · ប្រកួតទី ${S.results.length + 1}</span></div>
+      ${has ? `
+      <div class="scoreboard"><div class="a"><div class="n">${sa}</div><div class="t">ក្រុម A</div></div>
+        <div class="colon">:</div><div class="b"><div class="n">${sb}</div><div class="t">ក្រុម B</div></div></div>
+      <div class="chips-label">ក្រុម A ឈ្នះ</div><div class="chips">${WIN.map(([a, b]) => chip([a, b], `${a}-${b}`)).join("")}</div>
+      <div class="chips-label">ក្រុម B ឈ្នះ</div><div class="chips">${WIN.map(([a, b]) => chip([b, a], `${a}-${b}`)).join("")}</div>
+      <div class="chips-label">ស្មើ</div><div class="chips">${TIE.map(([a, b]) => chip([a, b], `${a}-${b}`)).join("")}</div>`
+      : '<div class="empty">សូមចាប់គូជាមុនសិន ទើបអាចកត់ពិន្ទុបាន។</div>'}
+    </section>
+    <section class="card">
+      <div class="card-head"><span class="card-title">ប្រកួតថ្ងៃនេះ · ${S.results.length}</span>
+        ${S.can_undo ? `<button class="link-btn" type="button" data-act="undo">${I.undo}លុបចុងក្រោយ</button>` : ""}</div>
+      ${results || '<div class="empty">មិនទាន់មានលទ្ធផលទេ។</div>'}
+    </section>`;
+}
+function saveScore() {
+  const [a, b] = pickedScore;
+  call("score", { a, b }).then((r) => { if (r) { pickedScore = null; render(); } });
+}
+
+// ------------------------------------------------------------------ stats
+function viewStats() {
+  const rows = S.stats[statsRange] || [];
+  const medal = (i) => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="rank">${i + 1}</span>`;
+  const line = (r) => statsRange === "today" ? `ឈ្នះ ${r.win} · ចាញ់ ${r.loss}`
+    : `មក ${r.att} · ឈ្នះ ${r.win} · ចាញ់ ${r.loss}${r.mvp ? ` · MVP ${r.mvp}` : ""}`;
+  const board = rows.map((r, i) => `<div class="row">${medal(i)}${avatar(r.name, "sm")}<div class="grow"><div class="name">${esc(r.name)}</div></div><span class="muted">${line(r)}</span></div>`).join("");
+  const counts = S.mvp.counts; const myVote = S.me.my_vote;
+  let mvp;
+  if (S.mvp.closed) {
+    const ranked = Object.entries(counts).sort((x, y) => y[1] - x[1]);
+    mvp = ranked.length ? ranked.map(([n, c], i) => `<div class="row">${medal(i)}${avatar(n, "sm")}<div class="grow"><div class="name">${esc(n)}</div></div><span class="muted">${c} សំឡេង</span></div>`).join("")
+      : '<div class="empty">មិនមានសំឡេងទេ។</div>';
+  } else {
+    mvp = S.roster.length ? S.roster.map((p) => {
+      const c = counts[p.name] || 0; const sel = myVote === p.name;
+      return `<div class="row tap ${sel ? "sel" : ""}" data-act="vote" data-name="${esc(p.name)}">${avatar(p.name, "sm")}<div class="grow"><div class="name">${esc(p.name)}</div></div>
+        <span class="muted" style="display:inline-flex;align-items:center;gap:4px">${sel ? `<span class="star">${I.star}</span>` : ""}${c} សំឡេង</span></div>`;
+    }).join("") : '<div class="empty">មិនទាន់មានអ្នកចុះឈ្មោះសម្រាប់បោះឆ្នោតទេ។</div>';
+  }
+  return `
+    <div class="seg">${[["today", "ថ្ងៃនេះ"], ["month", "ខែនេះ"], ["all", "ទាំងអស់"]].map(([k, l]) => `<button type="button" data-act="range" data-k="${k}" class="${statsRange === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <section class="card"><div class="card-head"><span class="card-title">តារាងចំណាត់ថ្នាក់${statsRange === "month" ? ` · ${esc(S.stats.month_key)}` : ""}</span></div>
+      ${board || '<div class="empty">មិនទាន់មានលទ្ធផលទេ។</div>'}</section>
+    <section class="card"><div class="card-head"><span class="card-title">${S.mvp.closed ? "MVP ថ្ងៃនេះ · បានបិទ" : "បោះឆ្នោត MVP"}</span>
+      <span class="muted">${S.mvp.closed ? "" : "ម្នាក់ 1 សំឡេង · អាចប្ដូរបាន"}</span></div>
+      ${mvp}
+      ${!S.mvp.closed ? (S.me.is_admin ? `<div class="btn-row"><button class="btn" type="button" data-act="mvp-close">${I.lock}បិទ និងប្រកាសលទ្ធផល</button></div>`
+        : `<div class="foot-note">${I.lock}អ្នកគ្រប់គ្រងអាចបិទ និងប្រកាសលទ្ធផល</div>`) : ""}
+    </section>`;
+}
+
+// ------------------------------------------------------------------ money
+function viewMoney() {
+  const m = S.money;
+  if (!m) return `<section class="card"><div class="card-head"><span class="card-title">គណនាលុយថ្ងៃនេះ</span></div>
+    <div class="empty">មិនទាន់គណនាទេ។<br>ថ្លៃតារាងចែកស្មើគ្នា · ថ្លៃទឹកក្រុមចាញ់ប្រកួតចុងក្រោយជាអ្នកចេញ។</div></section>`;
+  const pct = m.n ? Math.round((m.paid_count / m.n) * 100) : 0;
+  const rows = m.rows.map((r) => {
+    const can = S.me.is_admin || r.name === S.me.on_roster;
+    return `<div class="row ${can ? "tap" : ""}" ${can ? `data-act="paid" data-name="${esc(r.name)}"` : ""}>${avatar(r.name)}
+      <div class="grow"><div class="name">${esc(r.name)}</div></div><span class="amount">${money(r.amount)}</span>
+      <span class="pill ${r.paid ? "ok" : "warn"}">${r.paid ? "បានបង់" : "មិនទាន់"}</span></div>`;
+  }).join("");
+  return `
+    <section class="card">
+      <div class="card-head"><span class="card-title">គណនាលុយថ្ងៃនេះ</span><button class="link-btn" type="button" data-act="calc">${I.edit}កែ</button></div>
+      <div class="kv"><span>ថ្លៃតារាង (ចែក ${m.n} នាក់)</span><b>${money(m.court)}</b></div>
+      <div class="kv"><span>ថ្លៃទឹក (${m.losers.length ? "ក្រុមចាញ់ចេញ" : "ចែកស្មើគ្នា"})</span><b>${money(m.water)}</b></div>
+      <div class="kv" style="border-top:1px solid var(--sep);margin-top:6px;padding-top:10px"><span>បានប្រមូល</span><span class="big">${m.paid_count}/${m.n}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+    </section>
+    <section class="card"><div class="card-head"><span class="card-title">ការបង់ប្រាក់</span><span class="muted">ចុចឈ្មោះ ពេលបង់រួច</span></div>${rows || '<div class="empty">មិនទាន់មានអ្នកចុះឈ្មោះ។</div>'}</section>`;
+}
+function openCalc() {
+  const m = S.money;
+  sheetMain = { text: "គណនា", fn: () => {
+    const court = $("fCourt").value.trim(), water = $("fWater").value.trim();
+    call("calc", { court, water }).then((r) => { if (r) closeSheet(); });
+  } };
+  openSheet(`<h3>គណនាលុយ</h3>
+    <div class="field"><label for="fCourt">ថ្លៃតារាង (៛)</label><input class="input" id="fCourt" inputmode="numeric" placeholder="80000" value="${m ? Math.round(m.court) : ""}"></div>
+    <div class="field"><label for="fWater">ថ្លៃទឹក (៛)</label><input class="input" id="fWater" inputmode="numeric" placeholder="10000" value="${m ? Math.round(m.water) : ""}"></div>
+    <div class="muted">ថ្លៃតារាងចែកស្មើគ្នា។ ថ្លៃទឹក ក្រុមចាញ់ប្រកួតចុងក្រោយជាអ្នកចេញ។ ការគណនាថ្មីនឹងសម្អាតការសម្គាល់បង់ប្រាក់ ហើយផ្ញើសរុបទៅ Group។</div>`);
+}
+
+// ------------------------------------------------------------------ admin
+function viewAdmin() {
+  const q = adminSearch.toLowerCase();
+  const players = S.players.filter((p) => !q || p.name.toLowerCase().includes(q));
+  const lv = (p) => `<select class="input lvl" data-act="level" data-name="${esc(p.name)}" aria-label="កម្រិត">${[["setter", "សេត"], [3, "កម្រិត 3"], [2, "កម្រិត 2"], [1, "កម្រិត 1"]].map(([v, l]) => `<option value="${v}" ${String(p.level) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  const prow = players.map((p) => `<div class="row">${avatar(p.name, "sm")}<div class="grow"><div class="name">${esc(p.name)}</div><div class="sub">${p.lefty ? "វាយដៃឆ្វេង" : "ដៃស្តាំ"}</div></div>
+      ${lv(p)}<button type="button" class="switch ${p.lefty ? "on" : ""}" data-act="lefty" data-name="${esc(p.name)}" aria-label="ដៃឆ្វេង"></button>
+      <button class="icon-btn" type="button" data-act="del-player" data-name="${esc(p.name)}" aria-label="លុប">${I.trash}</button></div>`).join("");
+  const crow = S.courts.map((c) => `<div class="row"><div class="grow"><div class="name">${esc(c.key)}. ${esc(c.name)}</div><div class="sub">${c.link ? "មាន Map" : "គ្មាន Map"}</div></div>
+      <button class="icon-btn" type="button" data-act="del-court" data-key="${esc(c.key)}" aria-label="លុប">${I.trash}</button></div>`).join("");
+  return `
+    <section class="card"><div class="card-head"><span class="card-title">កីឡាករ · ${S.players.length}</span>
+      <button class="link-btn" type="button" data-act="add-player">${I.plus}បន្ថែម</button></div>
+      <input class="input search" id="adminSearch" placeholder="ស្វែងរកឈ្មោះ…" value="${esc(adminSearch)}">
+      ${prow || '<div class="empty">រកមិនឃើញ។</div>'}
+      <div class="foot-note">កម្រិត និងដៃឆ្វេង ប្រើសម្រាប់ចាប់គូអោយស្មើគ្នា។</div></section>
+    <section class="card"><div class="card-head"><span class="card-title">តារាង · ${S.courts.length}</span>
+      <button class="link-btn" type="button" data-act="add-court">${I.plus}បន្ថែម</button></div>${crow || '<div class="empty">មិនមានតារាង។</div>'}</section>`;
+}
+
+// ------------------------------------------------------------------ sheets
+function openTimeSheet() {
+  const d = parseDMY(S.match.date) || new Date();
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const parts = (S.match.time || "").split("-");
+  const from = to24(parts[0]) || "18:30", end = to24(parts[1]) || "20:30";
+  let courtKey = S.match.court ? S.match.court.key : null;
+  const courts = () => S.courts.map((c) => `<div class="court-opt ${c.key === courtKey ? "on" : ""}" data-key="${esc(c.key)}"><span class="dot"></span><div>${esc(c.name)}</div></div>`).join("");
+  sheetMain = { text: "រក្សាទុក", fn: async () => {
+    const dv = $("fDate").value, fv = $("fFrom").value, ev = $("fEnd").value;
+    if (!dv || !fv || !ev) { toast("សូមបំពេញថ្ងៃ និងម៉ោងអោយគ្រប់។", true); return; }
+    if (ev <= fv) { toast("ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។", true); return; }
+    if (courtKey && (!S.match.court || S.match.court.key !== courtKey)) {
+      if (!await call("set_court", { key: courtKey })) return;
+    }
+    const [y, mo, da] = dv.split("-");
+    if (await call("set_time", { date: `${da}/${mo}/${y}`, time: `${to12(fv)} - ${to12(ev)}` })) closeSheet();
+  } };
+  openSheet(`<h3>កំណត់ពេល និងតារាង</h3>
+    <div class="field"><label for="fDate">ថ្ងៃប្រកួត</label><input class="input" type="date" id="fDate" value="${iso}"></div>
+    <div class="two"><div class="field"><label for="fFrom">ចាប់ផ្តើម</label><input class="input" type="time" id="fFrom" value="${from}"></div>
+      <div class="field"><label for="fEnd">បញ្ចប់</label><input class="input" type="time" id="fEnd" value="${end}"></div></div>
+    <div class="field"><label>តារាង</label><div id="courtList">${courts()}</div></div>`, (el) => {
+    el.querySelector("#courtList").addEventListener("click", (e) => {
+      const o = e.target.closest(".court-opt"); if (!o) return;
+      courtKey = o.dataset.key; haptic("light"); el.querySelector("#courtList").innerHTML = courts();
+    });
+  });
+}
+
+function openFriends() {
+  const picked = new Set();
+  const onRoster = new Set(S.roster.map((p) => p.name));
+  const chips = (q) => S.players.filter((p) => !onRoster.has(p.name) && (!q || p.name.toLowerCase().includes(q.toLowerCase())))
+    .map((p) => `<button type="button" class="chip pick ${picked.has(p.name) ? "on" : ""}" data-name="${esc(p.name)}">${esc(p.name)}</button>`).join("") || '<span class="muted">រកមិនឃើញ</span>';
+  sheetMain = { text: "បញ្ចូល", fn: () => {
+    const typed = $("fNames").value.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    const all = Array.from(new Set([...picked, ...typed]));
+    if (!all.length) { toast("សូមជ្រើស ឬវាយឈ្មោះ។", true); return; }
+    call("join_friends", { names: all.join(", ") }).then((r) => { if (r) closeSheet(); });
+  } };
+  openSheet(`<h3>បញ្ចូលមិត្តភក្តិ</h3><div class="muted" style="margin:-6px 0 12px">នៅសល់ ${S.max - S.roster.length} កន្លែង</div>
+    <input class="input search" id="fSearch" placeholder="ស្វែងរកក្នុងបញ្ជីកីឡាករ…">
+    <div class="chips" id="fChips" style="margin-bottom:14px">${chips("")}</div>
+    <div class="field"><label for="fNames">ឬវាយឈ្មោះ (បំបែកដោយ ,)</label><textarea class="input" id="fNames" placeholder="Boy, Tinhhh, Don"></textarea></div>`, (el) => {
+    const box = el.querySelector("#fChips");
+    el.querySelector("#fSearch").addEventListener("input", (e) => { box.innerHTML = chips(e.target.value); });
+    box.addEventListener("click", (e) => {
+      const c = e.target.closest("button[data-name]"); if (!c) return;
+      const n = c.dataset.name; if (picked.has(n)) picked.delete(n); else picked.add(n);
+      c.classList.toggle("on"); haptic("light");
+    });
+  });
+}
+
+function openManual() {
+  const assign = {};
+  S.roster.forEach((p) => { assign[p.name] = S.teams.a.includes(p.name) ? "a" : S.teams.b.includes(p.name) ? "b" : "x"; });
+  const list = () => S.roster.map((p) => `<div class="row">${avatar(p.name, "sm")}<div class="grow"><div class="name">${esc(p.name)}</div></div>
+    <div class="assign" data-name="${esc(p.name)}">${["a", "b", "x"].map((k) => `<button type="button" data-k="${k}" class="${assign[p.name] === k ? "on-" + k : ""}">${k === "x" ? "–" : k.toUpperCase()}</button>`).join("")}</div></div>`).join("");
+  const count = () => {
+    const vals = Object.values(assign);
+    return `ក្រុម A ${vals.filter((v) => v === "a").length} នាក់ · ក្រុម B ${vals.filter((v) => v === "b").length} នាក់`;
+  };
+  sheetMain = { text: "រក្សាទុកក្រុម", fn: () => {
+    const team_a = Object.keys(assign).filter((n) => assign[n] === "a"), team_b = Object.keys(assign).filter((n) => assign[n] === "b");
+    if (!team_a.length || !team_b.length) { toast(ERRORS.bad_teams, true); return; }
+    call("set_teams", { team_a, team_b }).then((r) => { if (r) { pickedScore = null; closeSheet(); } });
+  } };
+  openSheet(`<h3>ចាប់គូដោយដៃ</h3><div class="muted" id="mCount" style="margin:-6px 0 8px">${count()}</div>
+    <div class="card" style="padding:4px 14px" id="mList">${S.roster.length ? list() : '<div class="empty">មិនទាន់មានអ្នកចុះឈ្មោះ។</div>'}</div>`, (el) => {
+    el.querySelector("#mList").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]"); if (!b) return;
+      assign[b.closest(".assign").dataset.name] = b.dataset.k; haptic("light");
+      el.querySelector("#mList").innerHTML = list(); el.querySelector("#mCount").textContent = count();
+    });
+  });
+}
+
+function openIam() {
+  const list = (q) => S.players.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()))
+    .map((p) => `<div class="row tap ${S.me.linked === p.name ? "sel" : ""}" data-name="${esc(p.name)}">${avatar(p.name, "sm")}<div class="grow"><div class="name">${esc(p.name)}</div></div></div>`).join("")
+    || '<div class="empty">រកមិនឃើញ</div>';
+  sheetMain = null;
+  openSheet(`<h3>ខ្ញុំគឺ…</h3><div class="muted" style="margin:-6px 0 12px">ភ្ជាប់គណនី Telegram ទៅឈ្មោះរបស់អ្នកក្នុងបញ្ជីកីឡាករ ដើម្បីចុះ/ដកឈ្មោះបានត្រឹមត្រូវ ទោះប្ដូរឈ្មោះ Telegram ក៏ដោយ។</div>
+    <input class="input search" id="iSearch" placeholder="ស្វែងរកឈ្មោះ…"><div class="card" style="padding:4px 14px" id="iList">${list("")}</div>`, (el) => {
+    el.querySelector("#iSearch").addEventListener("input", (e) => { el.querySelector("#iList").innerHTML = list(e.target.value); });
+    el.querySelector("#iList").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-name]"); if (!r) return;
+      const n = r.dataset.name;
+      confirmBox(`ភ្ជាប់គណនីរបស់អ្នកទៅ «${n}»?`, () => call("iam", { name: n }).then((x) => { if (x) closeSheet(); }));
+    });
+  });
+}
+
+function openAddPlayer() {
+  sheetMain = { text: "រក្សាទុក", fn: () => {
+    call("add_player", { name: $("pName").value, level: $("pLevel").value }).then((r) => { if (r) closeSheet(); });
+  } };
+  openSheet(`<h3>បន្ថែមកីឡាករ</h3>
+    <div class="field"><label for="pName">ឈ្មោះ</label><input class="input" id="pName" placeholder="Sok Dara" maxlength="40"></div>
+    <div class="field"><label for="pLevel">កម្រិត</label><select class="input" id="pLevel"><option value="1">កម្រិត 1</option><option value="2" selected>កម្រិត 2</option><option value="3">កម្រិត 3</option><option value="setter">សេត</option></select></div>`);
+}
+
+function openAddCourt() {
+  sheetMain = { text: "រក្សាទុក", fn: () => {
+    call("add_court", { name: $("cName").value, link: $("cLink").value.trim() }).then((r) => { if (r) closeSheet(); });
+  } };
+  openSheet(`<h3>បន្ថែមតារាង</h3>
+    <div class="field"><label for="cName">ឈ្មោះតារាង</label><input class="input" id="cName" placeholder="តារាងបាល់ទះ (…)" maxlength="60"></div>
+    <div class="field"><label for="cLink">តំណ Google Map</label><input class="input" id="cLink" inputmode="url" placeholder="https://maps.app.goo.gl/…"></div>`);
+}
+
+// ------------------------------------------------------------------ actions
+$("view").addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if (!el || !S || el.tagName === "SELECT") return;
+  const act = el.dataset.act; const name = el.dataset.name;
+  switch (act) {
+    case "edit-time": haptic("light"); openTimeSheet(); break;
+    case "map":
+      e.preventDefault();
+      if (S.match.court && S.match.court.link) { if (tg.openLink && tg.initData) tg.openLink(S.match.court.link); else window.open(S.match.court.link, "_blank"); }
+      break;
+    case "friends": haptic("light"); openFriends(); break;
+    case "remove": confirmBox(`ដក «${name}» ចេញពីវត្តមានថ្ងៃនេះ?`, () => call("remove", { name })); break;
+    case "clear": confirmBox("សម្អាតវត្តមាន ក្រុម ពិន្ទុ MVP និងលុយថ្ងៃនេះ? ស្ថិតិប្រចាំខែនៅដដែល។", () => call("clear")); break;
+    case "shuffle": {
+      const go = () => call("shuffle").then((r) => { if (r) { pickedScore = null; render(); } });
+      if (S.teams.a.length) confirmBox("ចាប់គូម្ដងទៀត? ក្រុមបច្ចុប្បន្ននឹងត្រូវជំនួស។", go); else go();
+      break;
+    }
+    case "manual": openManual(); break;
+    case "pick": pickedScore = [+el.dataset.a, +el.dataset.b]; haptic("light"); render(); break;
+    case "undo": confirmBox("លុបពិន្ទុប្រកួតចុងក្រោយ?", () => call("undo")); break;
+    case "range": statsRange = el.dataset.k; haptic("light"); render(); break;
+    case "vote": if (S.me.my_vote !== name) call("vote", { name }); break;
+    case "mvp-close": confirmBox("បិទការបោះឆ្នោត និងប្រកាស MVP ក្នុង Group?", () => call("mvp_close")); break;
+    case "calc": openCalc(); break;
+    case "paid": call("paid", { name }); break;
+    case "add-player": openAddPlayer(); break;
+    case "add-court": openAddCourt(); break;
+    case "lefty": call("lefty", { name }); break;
+    case "del-player": confirmBox(`ដក «${name}» ចេញពីបញ្ជីកីឡាករ?`, () => call("remove_player", { name })); break;
+    case "del-court": confirmBox("លុបតារាងនេះ?", () => call("del_court", { key: el.dataset.key })); break;
+  }
+});
+$("view").addEventListener("change", (e) => {
+  const el = e.target.closest('[data-act="level"]');
+  if (el) { el.blur(); call("add_player", { name: el.dataset.name, level: el.value }); }
+});
+$("view").addEventListener("input", (e) => {
+  if (e.target.id !== "adminSearch") return;
+  adminSearch = e.target.value; const pos = e.target.selectionStart; render();
+  const box = $("adminSearch"); box.focus(); try { box.setSelectionRange(pos, pos); } catch (x) { }
+});
+$("meChip").addEventListener("click", () => { haptic("light"); openIam(); });
+
+// ------------------------------------------------------------------ start
+function screen(title, text, withRetry) {
+  $("view").innerHTML = `<div class="state-screen"><div class="logo">${I.ball}</div><h2>${esc(title)}</h2>
+    <div class="muted">${esc(text)}</div>${withRetry ? `<button class="btn primary" style="flex:none;padding:11px 26px" type="button" id="retry">${I.refresh}សាកម្ដងទៀត</button>` : ""}</div>`;
+  if (withRetry) $("retry").addEventListener("click", start);
+}
+async function start() {
+  if (!INIT_DATA) { screen("សូមបើកក្នុង Telegram", "សូមចុចប៊ូតុង «📱 បើក App» នៅក្នុង Group ក្រុមបាល់ទះ។", false); return; }
+  $("view").innerHTML = `<div class="state-screen"><div class="spinner"></div><div class="muted" id="loadMsg">កំពុងផ្ទុក…</div></div>`;
+  const slow = setTimeout(() => { const m = $("loadMsg"); if (m) m.textContent = "កំពុងដាស់ Server… អាចចំណាយពេលរហូតដល់ 1 នាទី"; }, 3500);
+  try {
+    await call("state", {}, { quiet: true, fatal: true });
+  } catch (e) {
+    screen("មិនអាចបើកបាន", e.msg || ERRORS.network, true);
+  } finally { clearTimeout(slow); }
+}
+$("logoTop").innerHTML = I.ball;
+try {
+  if (tg.ready) tg.ready();
+  if (tg.expand) tg.expand();
+  if (supports("6.1")) { tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); }
+  if (supports("7.7") && tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+} catch (e) { }
+setInterval(() => {
+  if (S && !busy && !sheetOpen && document.visibilityState === "visible" && !userIsTyping()) call("state", {}, { quiet: true });
+}, REFRESH_MS);
+document.addEventListener("visibilitychange", () => {
+  if (S && document.visibilityState === "visible" && !sheetOpen) call("state", {}, { quiet: true });
+});
+start();
+})();
+</script>
 </body>
 </html>
