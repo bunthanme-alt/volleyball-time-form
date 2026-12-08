@@ -1,255 +1,271 @@
 <!DOCTYPE html>
 <html lang="km">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>កំណត់ពេលប្រកួតបាល់ទះ</title>
+    <title>កំណត់ពេលប្រកួត</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg-color: var(--tg-theme-bg-color, #f4f6f9);
-            --text-color: var(--tg-theme-text-color, #2c3e50);
-            --card-bg: var(--tg-theme-secondary-bg-color, #ffffff);
-            --button-bg: var(--tg-theme-button-color, #27ae60);
-            --button-text: var(--tg-theme-button-text-color, #ffffff);
-            --accent-color: #3498db;
+            --bg: var(--tg-theme-bg-color, #f4f6f9);
+            --card: var(--tg-theme-secondary-bg-color, #ffffff);
+            --text: var(--tg-theme-text-color, #1f2937);
+            --hint: var(--tg-theme-hint-color, #6b7280);
+            --accent: var(--tg-theme-button-color, #1e3a8a);
+            --accent-text: var(--tg-theme-button-text-color, #ffffff);
+            --danger: #dc2626;
+            --line: rgba(127, 127, 127, 0.25);
         }
+
+        * { box-sizing: border-box; }
 
         body {
-            font-family: 'Khmer OS Battambang', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
             margin: 0;
+            min-height: 100vh;
             padding: 16px;
             display: flex;
-            justify-content: center;
             align-items: center;
-            height: 100vh;
-            box-sizing: border-box;
+            justify-content: center;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Battambang', system-ui, sans-serif;
         }
 
-        .container {
-            background: var(--card-bg);
-            padding: 24px;
-            border-radius: 20px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        .card {
             width: 100%;
-            max-width: 340px;
-            text-align: left;
+            max-width: 360px;
+            padding: 24px 20px;
+            border-radius: 20px;
+            background: var(--card);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
         }
 
-        .header-icon {
-            font-size: 32px;
-            text-align: center;
-            margin-bottom: 8px;
+        .logo {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 12px;
+            display: grid;
+            place-items: center;
+            border-radius: 16px;
+            color: #ffffff;
+            background: linear-gradient(135deg, #1e3a8a, #0f766e);
         }
 
-        h3 {
+        .logo svg { width: 32px; height: 32px; }
+
+        h1 {
+            margin: 0;
             text-align: center;
-            margin: 0 0 4px 0;
             font-size: 20px;
             font-weight: 700;
         }
 
         .subtitle {
+            margin: 4px 0 20px;
             text-align: center;
-            font-size: 13px;
-            color: #7f8c8d;
-            margin-bottom: 20px;
+            font-size: 14px;
+            color: var(--hint);
         }
 
-        .form-group {
-            margin-bottom: 16px;
-        }
+        .field { margin-bottom: 14px; }
 
-        label {
-            font-size: 13px;
-            font-weight: 600;
-            display: block;
+        .field label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
             margin-bottom: 6px;
-            color: var(--text-color);
+            font-size: 14px;
+            font-weight: 600;
         }
+
+        .icon { width: 18px; height: 18px; color: var(--accent); flex: none; }
+
+        .row { display: flex; gap: 12px; }
+        .row .field { flex: 1; }
 
         input[type="date"],
         input[type="time"] {
             width: 100%;
             padding: 12px;
+            border: 1.5px solid var(--line);
+            border-radius: 12px;
+            background: transparent;
+            color: var(--text);
             font-size: 16px;
             font-weight: 600;
+            font-family: inherit;
             text-align: center;
-            border-radius: 12px;
-            border: 2px solid #e0e0e0;
-            background-color: rgba(0, 0, 0, 0.02);
-            color: var(--text-color);
-            box-sizing: border-box;
             outline: none;
-            transition: all 0.3s ease;
+            transition: border-color 0.2s ease;
         }
 
-        input[type="date"]:focus,
-        input[type="time"]:focus {
-            border-color: var(--accent-color);
-            background-color: transparent;
-        }
+        input:focus { border-color: var(--accent); }
 
-        .submit-btn {
-            background-color: var(--button-bg);
-            color: var(--button-text);
-            border: none;
+        .save {
+            width: 100%;
+            margin-top: 8px;
             padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent);
+            color: var(--accent-text);
             font-size: 16px;
             font-weight: 700;
-            border-radius: 12px;
+            font-family: inherit;
             cursor: pointer;
-            width: 100%;
-            margin-top: 10px;
-            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2);
-            transition: transform 0.2s ease, opacity 0.2s ease;
+            transition: transform 0.15s ease, opacity 0.15s ease;
         }
 
-        .submit-btn:active {
-            transform: scale(0.97);
-            opacity: 0.9;
-        }
+        .save:active { transform: scale(0.98); }
+        .save:disabled { opacity: 0.6; cursor: default; }
 
-        .error-msg {
-            color: #e74c3c;
-            font-size: 12px;
-            text-align: left;
+        .error {
+            min-height: 20px;
             margin-top: 10px;
-            min-height: 16px;
+            font-size: 13px;
+            color: var(--danger);
+            text-align: center;
         }
     </style>
 </head>
 
 <body>
+    <main class="card">
+        <div class="logo"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.75"/><path d="M12 12C9.4 9.9 8.6 6.6 9.7 3.6"/><path d="M12 12c3.2-.9 6.3 0 8.4 2.3"/><path d="M12 12c-.4 3.3-2.5 5.9-5.8 7.1"/><path d="M15.6 4c1 2.9.4 5.8-1.6 8.3"/><path d="M19.3 17c-2.3-1.3-4.8-1.6-7.3-1"/><path d="M4.1 15.8c.9-2.8 3-4.6 5.9-5.3"/></svg></div>
+        <h1>កំណត់ពេលប្រកួត</h1>
+        <p class="subtitle">ជ្រើសថ្ងៃ និងម៉ោងប្រកួតមិត្តភាព</p>
 
-    <div class="container">
-        <div class="header-icon">🏐</div>
-        <h3>កំណត់ពេលប្រកួត</h3>
-        <div class="subtitle">ជ្រើសរើសថ្ងៃ និងម៉ោងមិត្តភាពកីឡា</div>
-
-        <div class="form-group">
-            <label>📅 កាលបរិច្ឆេទ (Date)</label>
+        <div class="field">
+            <label for="matchDate"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg>ថ្ងៃប្រកួត</label>
             <input type="date" id="matchDate">
         </div>
 
-        <div class="form-group">
-            <label>🟢 ម៉ោងចាប់ផ្តើម (From)</label>
-            <input type="time" id="timeFrom" value="18:30">
+        <div class="row">
+            <div class="field">
+                <label for="timeFrom"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>ចាប់ផ្តើម</label>
+                <input type="time" id="timeFrom" value="18:30">
+            </div>
+            <div class="field">
+                <label for="timeEnd"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>បញ្ចប់</label>
+                <input type="time" id="timeEnd" value="20:30">
+            </div>
         </div>
 
-        <div class="form-group">
-            <label>🔴 ម៉ោងបញ្ចប់ (End)</label>
-            <input type="time" id="timeEnd" value="20:30">
-        </div>
-
-        <button class="submit-btn" id="saveBtn" onclick="submitData()">បញ្ជាក់ការកំណត់ (Save)</button>
-        <div class="error-msg" id="errorMsg"></div>
-    </div>
+        <button class="save" id="saveBtn" type="button">រក្សាទុក</button>
+        <div class="error" id="errorMsg" role="alert"></div>
+    </main>
 
     <script>
-        let tg = window.Telegram.WebApp;
+        const tg = window.Telegram.WebApp;
         tg.expand();
         tg.ready();
 
         const SERVER_URL = "https://khvolleyball-telegram-bot-8gwc.onrender.com/save-time";
+        const SAVE_LABEL = "រក្សាទុក";
 
-        document.getElementById('matchDate').valueAsDate = new Date();
+        // Messages for the error codes the bot server returns.
+        const ERRORS = {
+            invalid_init_data: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Telegram ម្ដងទៀត។",
+            invalid_user: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Telegram ម្ដងទៀត។",
+            invalid_ref: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Group។",
+            wrong_group: "ផ្ទាំងនេះសម្រាប់ Group ក្រុមបាល់ទះប៉ុណ្ណោះ។",
+            not_allowed: "សូមបើកផ្ទាំងនេះពីប៊ូតុងក្នុង Group។",
+            not_a_member_of_target_chat: "អ្នកត្រូវតែជាសមាជិក Group ក្រុមបាល់ទះ។",
+            missing_date_or_time: "សូមបំពេញថ្ងៃ និងម៉ោង។",
+            too_many_requests: "ទើបតែមានគេកំណត់។ សូមរង់ចាំ 10 វិនាទី ហើយសាកម្ដងទៀត។",
+            bad_body_size: "ទិន្នន័យមិនត្រឹមត្រូវ។",
+            invalid_json: "ទិន្នន័យមិនត្រឹមត្រូវ។",
+            server_error: "Server មានបញ្ហា។ សូមសាកម្ដងទៀត។"
+        };
 
-        const saveBtn = document.getElementById('saveBtn');
-        const errorMsg = document.getElementById('errorMsg');
+        const saveBtn = document.getElementById("saveBtn");
+        const errorMsg = document.getElementById("errorMsg");
+        document.getElementById("matchDate").valueAsDate = new Date();
+        saveBtn.addEventListener("click", submitData);
 
         function showError(text) {
             errorMsg.textContent = text;
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+        }
+
+        function setBusy(busy) {
+            saveBtn.disabled = busy;
+            saveBtn.textContent = busy ? "កំពុងរក្សាទុក…" : SAVE_LABEL;
+        }
+
+        function getRef() {
+            let ref = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+            if (!ref && tg.initData) {
+                try { ref = new URLSearchParams(tg.initData).get("start_param") || ""; } catch (e) {}
+            }
+            if (!ref && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                ref = "p" + tg.initDataUnsafe.user.id;
+            }
+            return ref;
         }
 
         async function submitData() {
             errorMsg.textContent = "";
-
-            let dateVal = document.getElementById("matchDate").value;
-            let fromVal = document.getElementById("timeFrom").value;
-            let endVal = document.getElementById("timeEnd").value;
+            const dateVal = document.getElementById("matchDate").value;
+            const fromVal = document.getElementById("timeFrom").value;
+            const endVal = document.getElementById("timeEnd").value;
 
             if (!dateVal || !fromVal || !endVal) {
-                showError("⚠️ សូមបំពេញថ្ងៃ និងម៉ោងឱ្យបានត្រឹមត្រូវ!");
+                showError("សូមបំពេញថ្ងៃ និងម៉ោងអោយគ្រប់។");
+                return;
+            }
+            if (endVal <= fromVal) {
+                showError("ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។");
+                return;
+            }
+            const ref = getRef();
+            if (!ref || !tg.initData) {
+                showError(ERRORS.invalid_init_data);
                 return;
             }
 
-            let formattedDate = formatDate(dateVal);
-            let formattedFrom = convertTo12Hour(fromVal);
-            let formattedEnd = convertTo12Hour(endVal);
-            let formattedTime = `${formattedFrom} - ${formattedEnd}`;
-
-            const initData = tg.initData || "";
-            let ref = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) ? tg.initDataUnsafe.start_param : "";
-
-            if (!ref && initData) {
-                try {
-                    ref = new URLSearchParams(initData).get("start_param") || "";
-                } catch (e) {}
-            }
-
-            if (!ref) {
-                let userId = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : "12345";
-                ref = "p" + userId;
-            }
-
-            saveBtn.disabled = true;
-            saveBtn.textContent = "កំពុងរក្សាទុក...";
-
+            setBusy(true);
             try {
                 const response = await fetch(SERVER_URL, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        date: formattedDate,
-                        time: formattedTime,
+                        date: formatDate(dateVal),
+                        time: `${convertTo12Hour(fromVal)} - ${convertTo12Hour(endVal)}`,
                         ref: ref,
-                        initData: initData
+                        initData: tg.initData
                     })
                 });
-
                 const result = await response.json().catch(() => ({}));
-
                 if (response.ok && result.ok) {
+                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
                     tg.showPopup({
-                        title: "ជោគជ័យ!",
-                        message: "បានកំណត់ពេលប្រកួតរួចរាល់!",
-                        buttons: [{type: "ok"}]
-                    }, function(buttonId) {
-                        tg.close();
-                    });
+                        title: "រួចរាល់",
+                        message: "បានកំណត់ពេលប្រកួត។",
+                        buttons: [{ type: "ok" }]
+                    }, () => tg.close());
                 } else {
-                    saveBtn.disabled = false;
-                    saveBtn.textContent = "បញ្ជាក់ការកំណត់ (Save)";
-                    showError("⚠️ មិនអាចរក្សាទុកបានទេ៖ " + (result.error || response.status));
+                    setBusy(false);
+                    showError(ERRORS[result.error] || `មិនអាចរក្សាទុកបាន (${response.status})។`);
                 }
             } catch (err) {
-                saveBtn.disabled = false;
-                saveBtn.textContent = "បញ្ជាក់ការកំណត់ (Save)";
-                showError("⚠️ មានបញ្ហាភ្ជាប់បណ្ដាញ (Network Error)");
+                setBusy(false);
+                showError("មិនអាចភ្ជាប់ Server បាន។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត។");
             }
         }
 
         function formatDate(dateString) {
-            if (!dateString) return "";
-            let parts = dateString.split('-');
-            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            const [y, m, d] = dateString.split("-");
+            return `${d}/${m}/${y}`;
         }
 
         function convertTo12Hour(time24) {
-            if (!time24) return "";
-            let [hours, minutes] = time24.split(':');
-            let h = parseInt(hours);
-            let ampm = h >= 12 ? 'PM' : 'AM';
-            h = h % 12;
-            h = h ? h : 12;
-            let formattedH = h < 10 ? '0' + h : h;
-            return `${formattedH}:${minutes} ${ampm}`;
+            const [hours, minutes] = time24.split(":");
+            let h = parseInt(hours, 10);
+            const ampm = h >= 12 ? "PM" : "AM";
+            h = h % 12 || 12;
+            return `${h < 10 ? "0" + h : h}:${minutes} ${ampm}`;
         }
     </script>
 </body>
-
 </html>
