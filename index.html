@@ -246,6 +246,21 @@ body.sheet-open .fallback-main { bottom: calc(12px + env(safe-area-inset-bottom)
 body.has-fallback-main main { padding-bottom: 72px; }
 .foot-note { font-size: 12.5px; color: var(--hint); display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .foot-note svg { width: 14px; height: 14px; flex: none; }
+.sub-line { font-size: 12px; color: var(--hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill.pend { color: #2563eb; background: rgba(37,99,235,.12); }
+.copy { border: 0; background: var(--soft); color: var(--accent); border-radius: 8px; padding: 3px 8px; font-size: 12px;
+  font-weight: 600; cursor: pointer; margin-left: 6px; }
+.coco { display: flex; align-items: center; gap: 12px; }
+.coco .grow { min-width: 0; }
+.coco .sub-line { white-space: normal; }
+.coco .link-btn { flex: none; }
+.coco .big-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px;
+  background: rgba(22,163,74,.12); flex: none; }
+.method { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.method button { border: 1.5px solid var(--sep); background: var(--card); border-radius: 14px; padding: 14px 10px;
+  font-weight: 600; cursor: pointer; }
+.method button.on { border-color: var(--accent); background: var(--soft); color: var(--accent); }
+.kv.sm { font-size: 13.5px; padding: 3px 0; }
 .star { color: #f5b301; display: inline-flex; width: 15px; height: 15px; }
 </style>
 </head>
@@ -336,6 +351,13 @@ const ERRORS = {
   bad_name: "សូមបញ្ចូលឈ្មោះ។",
   bad_court: "ឈ្មោះ ឬតំណ Map មិនត្រឹមត្រូវ (ត្រូវចាប់ផ្តើមដោយ https://)។",
   too_many_requests: "ចុចលឿនពេក។ សូមរង់ចាំបន្តិច។",
+  treasurer_only: "សម្រាប់អ្នកកាន់លុយ ឬអ្នកគ្រប់គ្រងប៉ុណ្ណោះ។",
+  bad_mode: "របៀបគណនាមិនត្រឹមត្រូវ។",
+  bad_basis: "ការជ្រើសប្រកួតមិនត្រឹមត្រូវ។",
+  bad_aba: "លេខគណនី ABA មិនត្រឹមត្រូវ (លេខ 6-30 ខ្ទង់)។",
+  bad_link: "តំណត្រូវចាប់ផ្តើមដោយ https://",
+  bad_coconut: "ចំនួនផ្លែ ឬតម្លៃមិនត្រឹមត្រូវ។",
+  bad_roles: "តួនាទីមិនត្រឹមត្រូវ។",
   server_error: "Server មានបញ្ហា។ សូមសាកម្ដងទៀត។",
   network: "មិនអាចភ្ជាប់ Server បាន។ សូមពិនិត្យអ៊ីនធឺណិត។",
 };
@@ -535,13 +557,11 @@ function renderMain() {
     if (pickedScore && S.teams.a.length && S.teams.b.length) setMain(`រក្សាទុកពិន្ទុ ${scoreLabel(pickedScore)}`, saveScore);
     else setMain("");
   } else if (tab === "money") {
-    const m = S.money; const mine = S.me.on_roster;
-    if (!m) setMain("គណនាលុយ", openCalc);
-    else {
-      const row = mine && m.rows.find((r) => r.name === mine);
-      if (row && !row.paid) setMain(`ខ្ញុំបានបង់ ${money(row.amount)} ហើយ`, () => call("paid", { name: mine }));
-      else setMain("");
-    }
+    const m = S.money;
+    if (!m || !m.calc) { if (S.roster.length) setMain("គណនាលុយ", openCalc); else setMain(""); return; }
+    const row = myMoneyRow();
+    if (row && !row.paid && !row.claim && row.amount > 0) setMain(`ខ្ញុំបានបង់ ${money(row.amount)} ហើយ`, () => openClaim(row));
+    else setMain("");
   } else setMain("");
 }
 
@@ -554,7 +574,7 @@ function viewHome() {
   const rows = S.roster.map((p) => `
     <div class="row">
       ${avatar(p.name)}
-      <div class="grow"><div class="name">${esc(p.name)}</div></div>
+      <div class="grow tap" data-act="profile-view" data-name="${esc(p.name)}"><div class="name">${esc(p.name)}</div></div>
       ${p.mine ? '<span class="pill me">ខ្ញុំ</span>' : ""}
       ${p.tags.map((t) => `<span class="pill teal">${esc(t)}</span>`).join(" ")}
       <button class="icon-btn" type="button" data-act="remove" data-name="${esc(p.name)}" aria-label="ដកឈ្មោះ">${I.x}</button>
@@ -588,7 +608,14 @@ function viewMatch() {
     return `<button type="button" class="chip ${on ? "on" : ""}" data-act="pick" data-a="${a}" data-b="${b}">${label}</button>`;
   };
   const [sa, sb] = pickedScore || ["–", "–"];
-  const results = S.results.map(([a, b], i) => `<div class="result-row"><span>ប្រកួតទី ${i + 1}</span><b>${a === b ? `ស្មើ ${a} – ${b}` : `A ${a} – ${b} B`}</b></div>`).reverse().join("");
+  const results = S.results.map(([a, b], i) => {
+    const m = (S.matches || [])[i]; const coco = m && m.coco ? ` <span class="pill ok">🥥 ${m.coco.count} ផ្លែ</span>` : "";
+    return `<div class="result-row"><span>ប្រកួតទី ${i + 1}${coco}</span><b>${a === b ? `ស្មើ ${a} – ${b}` : `A ${a} – ${b} B`}</b></div>`;
+  }).reverse().join("");
+  const bet = S.coconut;
+  const cocoCard = `<section class="card"><div class="coco"><div class="big-ico">🥥</div>
+      <div class="grow"><div class="name">ចាក់ទឹកដូង</div><div class="sub-line">${bet ? `${bet.count} ផ្លែ × ${money(bet.price)} = ${money(bet.count * bet.price)} រាល់ប្រកួត · ក្រុមចាញ់ចែកគ្នាបង់` : "មិនបានចាក់ · ចុចដើម្បីកំណត់"}</div></div>
+      <button class="link-btn" type="button" data-act="coconut">${I.edit}${bet ? "កែ" : "កំណត់"}</button></div></section>`;
   return `
     <section class="card">
       <div class="card-head"><span class="card-title">ក្រុមថ្ងៃនេះ${has ? ` · ${t.a.length} ទល់ ${t.b.length}` : ""}</span></div>
@@ -609,6 +636,7 @@ function viewMatch() {
       <div class="chips-label">ស្មើ</div><div class="chips">${TIE.map(([a, b]) => chip([a, b], `${a}-${b}`)).join("")}</div>`
       : '<div class="empty">សូមចាប់គូជាមុនសិន ទើបអាចកត់ពិន្ទុបាន។</div>'}
     </section>
+    ${cocoCard}
     <section class="card">
       <div class="card-head"><span class="card-title">ប្រកួតថ្ងៃនេះ · ${S.results.length}</span>
         ${S.can_undo ? `<button class="link-btn" type="button" data-act="undo">${I.undo}លុបចុងក្រោយ</button>` : ""}</div>
@@ -653,55 +681,132 @@ function viewStats() {
 }
 
 // ------------------------------------------------------------------ money
+function myMoneyRow() {
+  const m = S.money; if (!m) return null;
+  return m.rows.find((r) => r.name === S.me.on_roster) || m.rows.find((r) => S.me.linked && r.name === S.me.linked) || null;
+}
+const isHolder = () => S.me.is_admin || S.me.is_treasurer;
 function viewMoney() {
-  const m = S.money;
+  const m = S.money; const t = S.treasurer;
+  const treasurer = t ? `<section class="card"><div class="card-head"><span class="card-title">អ្នកកាន់លុយ</span></div>
+      <div class="row">${avatar(t.name)}<div class="grow"><div class="name">${esc(t.name)}</div>
+        ${t.aba ? `<div class="sub-line">ABA ${esc(t.aba)}${t.aba_name ? ` · ${esc(t.aba_name)}` : ""}</div>` : '<div class="sub-line">សាច់ប្រាក់</div>'}</div>
+        ${t.aba ? `<button class="copy" type="button" data-act="copy" data-v="${esc(t.aba.replace(/\s/g, ""))}">ចម្លង</button>` : ""}</div>
+      ${t.link ? `<div class="btn-row"><button class="btn" type="button" data-act="open-pay">បង់តាម ABA / KHQR</button></div>` : ""}</section>`
+    : (S.me.is_admin ? `<div class="foot-note" style="margin:0 4px 12px">${I.shield}កំណត់អ្នកកាន់លុយ និងគណនី ABA នៅផ្ទាំង «គ្រប់គ្រង»</div>` : "");
   if (!m) return `<section class="card"><div class="card-head"><span class="card-title">គណនាលុយថ្ងៃនេះ</span></div>
-    <div class="empty">មិនទាន់គណនាទេ។<br>ថ្លៃតារាងចែកស្មើគ្នា · ថ្លៃទឹកក្រុមចាញ់ប្រកួតចុងក្រោយជាអ្នកចេញ។</div></section>`;
-  const pct = m.n ? Math.round((m.paid_count / m.n) * 100) : 0;
+    <div class="empty">មិនទាន់គណនាទេ។<br>ជ្រើសរបៀប៖ ចែកស្មើគ្នា · ក្រុមចាញ់បង់ · ចែកតាមសិតចាញ់</div></section>${treasurer}`;
+  const pct = m.rows.length ? Math.round((m.paid_count / m.rows.length) * 100) : 0;
   const rows = m.rows.map((r) => {
-    const can = S.me.is_admin || r.name === S.me.on_roster;
-    return `<div class="row ${can ? "tap" : ""}" ${can ? `data-act="paid" data-name="${esc(r.name)}"` : ""}>${avatar(r.name)}
-      <div class="grow"><div class="name">${esc(r.name)}</div></div><span class="amount">${money(r.amount)}</span>
-      <span class="pill ${r.paid ? "ok" : "warn"}">${r.paid ? "បានបង់" : "មិនទាន់"}</span></div>`;
+    const mine = r.name === S.me.on_roster || (S.me.linked && r.name === S.me.linked);
+    const can = isHolder() || mine;
+    const parts = [];
+    if (r.court) parts.push(`តារាង ${money(r.court)}`);
+    if (r.water) parts.push(`ទឹក ${money(r.water)}`);
+    if (r.coco) parts.push(`ដូង ${money(r.coco)}`);
+    if (r.debt) parts.push(`ជំពាក់ ${money(r.debt)}`);
+    const pill = r.paid ? '<span class="pill ok">បានបង់</span>'
+      : r.claim ? `<span class="pill pend">រង់ចាំ · ${r.claim === "aba" ? "ABA" : "សាច់ប្រាក់"}</span>` : '<span class="pill warn">មិនទាន់</span>';
+    return `<div class="row ${can ? "tap" : ""}" ${can ? `data-act="pay-row" data-name="${esc(r.name)}"` : ""}>${avatar(r.name)}
+      <div class="grow"><div class="name">${esc(r.name)}</div><div class="sub-line">${esc(parts.join(" · ")) || "&nbsp;"}</div></div>
+      <span class="amount">${money(r.amount)}</span>${pill}</div>`;
   }).join("");
   return `
     <section class="card">
-      <div class="card-head"><span class="card-title">គណនាលុយថ្ងៃនេះ</span><button class="link-btn" type="button" data-act="calc">${I.edit}កែ</button></div>
-      <div class="kv"><span>ថ្លៃតារាង (ចែក ${m.n} នាក់)</span><b>${money(m.court)}</b></div>
-      <div class="kv"><span>ថ្លៃទឹក (${m.losers.length ? "ក្រុមចាញ់ចេញ" : "ចែកស្មើគ្នា"})</span><b>${money(m.water)}</b></div>
-      <div class="kv" style="border-top:1px solid var(--sep);margin-top:6px;padding-top:10px"><span>បានប្រមូល</span><span class="big">${m.paid_count}/${m.n}</span></div>
+      <div class="card-head"><span class="card-title">គណនាលុយថ្ងៃនេះ</span>${m.calc || isHolder() ? `<button class="link-btn" type="button" data-act="calc">${I.edit}កែ</button>` : ""}</div>
+      ${m.calc ? `<div class="kv"><span>ថ្លៃតារាង · ${esc(m.mode_label)}</span><b>${money(m.court)}</b></div>
+      <div class="kv"><span>ថ្លៃទឹក · ${m.losers.length ? "ក្រុមចាញ់ចេញ" : "ចែកស្មើគ្នា"}</span><b>${money(m.water)}</b></div>` : ""}
+      ${m.coco_total ? `<div class="kv"><span>🥥 ទឹកដូង · ក្រុមចាញ់ចែកគ្នា</span><b>${money(m.coco_total)}</b></div>` : ""}
+      ${m.calc ? `<div class="muted" style="margin-top:2px">ផ្អែកលើ ${esc(m.basis_label)}</div>` : ""}
+      <div class="kv" style="border-top:1px solid var(--sep);margin-top:8px;padding-top:10px"><span>បានប្រមូល · សរុប ${money(m.total)}</span><span class="big">${m.paid_count}/${m.rows.length}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </section>
-    <section class="card"><div class="card-head"><span class="card-title">ការបង់ប្រាក់</span><span class="muted">ចុចឈ្មោះ ពេលបង់រួច</span></div>${rows || '<div class="empty">មិនទាន់មានអ្នកចុះឈ្មោះ។</div>'}</section>`;
+    ${treasurer}
+    <section class="card"><div class="card-head"><span class="card-title">ការបង់ប្រាក់</span><span class="muted">${isHolder() ? "ចុចឈ្មោះ ដើម្បីបញ្ជាក់" : "ចុចឈ្មោះខ្លួនឯង ពេលបង់រួច"}</span></div>${rows || '<div class="empty">មិនទាន់មាន។</div>'}
+      ${isHolder() ? `<div class="btn-row"><button class="btn" type="button" data-act="settle">ផ្ញើការទូទាត់ចុងក្រោយទៅ Group</button></div>` : ""}</section>`;
+}
+function basisOptions(sel) {
+  const opts = [["last", "ប្រកួតចុងក្រោយ"], ["day", "ពេញថ្ងៃ (គ្រប់ប្រកួត)"]];
+  S.results.forEach(([a, b], i) => opts.push([`m${i}`, `ប្រកួតទី ${i + 1} · ${a === b ? `ស្មើ ${a}-${b}` : a > b ? `A ឈ្នះ ${a}-${b}` : `B ឈ្នះ ${b}-${a}`}`]));
+  return opts.map(([v, l]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${esc(l)}</option>`).join("");
 }
 function openCalc() {
-  const m = S.money;
+  const m = S.money; let mode = (m && m.mode) || "equal";
+  const modes = () => Object.entries(S.money_modes).map(([k, l]) => `<button type="button" data-k="${k}" class="${k === mode ? "on" : ""}">${esc(l)}</button>`).join("");
   sheetMain = { text: "គណនា", fn: () => {
     const court = $("fCourt").value.trim(), water = $("fWater").value.trim();
-    call("calc", { court, water }).then((r) => { if (r) closeSheet(); });
+    call("calc", { court, water, mode, basis: $("fBasis").value }).then((r) => { if (r) closeSheet(); });
   } };
   openSheet(`<h3>គណនាលុយ</h3>
-    <div class="field"><label for="fCourt">ថ្លៃតារាង (៛)</label><input class="input" id="fCourt" inputmode="numeric" placeholder="80000" value="${m ? Math.round(m.court) : ""}"></div>
-    <div class="field"><label for="fWater">ថ្លៃទឹក (៛)</label><input class="input" id="fWater" inputmode="numeric" placeholder="10000" value="${m ? Math.round(m.water) : ""}"></div>
-    <div class="muted">ថ្លៃតារាងចែកស្មើគ្នា។ ថ្លៃទឹក ក្រុមចាញ់ប្រកួតចុងក្រោយជាអ្នកចេញ។ ការគណនាថ្មីនឹងសម្អាតការសម្គាល់បង់ប្រាក់ ហើយផ្ញើសរុបទៅ Group។</div>`);
+    <div class="two"><div class="field"><label for="fCourt">ថ្លៃតារាង (៛)</label><input class="input" id="fCourt" inputmode="numeric" placeholder="80000" value="${m && m.calc ? Math.round(m.court) : ""}"></div>
+    <div class="field"><label for="fWater">ថ្លៃទឹក (៛)</label><input class="input" id="fWater" inputmode="numeric" placeholder="10000" value="${m && m.calc ? Math.round(m.water) : ""}"></div></div>
+    <div class="field"><label>ចែកថ្លៃតារាង</label><div class="seg" id="fMode" style="margin:0">${modes()}</div></div>
+    <div class="field"><label for="fBasis">ផ្អែកលើលទ្ធផល</label><select class="input" id="fBasis">${basisOptions((m && m.basis) || "last")}</select></div>
+    <div class="muted">ក្រុមចាញ់បង់៖ អ្នកចាញ់បង់ថ្លៃតារាងទាំងអស់។ តាមសិតចាញ់៖ ឧ. 3-2 ក្រុមចាញ់បង់ 3/5 ក្រុមឈ្នះ 2/5។ ថ្លៃទឹក ក្រុមចាញ់ជាអ្នកចេញ។ ទឹកដូងគិតដាច់ដោយឡែករាល់ប្រកួត។ ការគណនាថ្មីនឹងសម្អាតការសម្គាល់បង់ប្រាក់។</div>`, (el) => {
+    el.querySelector("#fMode").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]"); if (!b) return; mode = b.dataset.k; haptic("light"); el.querySelector("#fMode").innerHTML = modes();
+    });
+  });
+}
+function openClaim(row) {
+  let method = S.treasurer && S.treasurer.aba ? "aba" : "cash";
+  const t = S.treasurer;
+  const methods = () => `<button type="button" data-m="cash" class="${method === "cash" ? "on" : ""}">💵 សាច់ប្រាក់</button><button type="button" data-m="aba" class="${method === "aba" ? "on" : ""}">🏦 ABA / KHQR</button>`;
+  sheetMain = { text: `ខ្ញុំបានបង់ ${money(row.amount)} ហើយ`, fn: () => call("claim", { name: row.name, method }).then((r) => { if (r) closeSheet(); }) };
+  openSheet(`<h3>បង់ប្រាក់ ${money(row.amount)}</h3>
+    <div class="card" style="padding:8px 14px">
+      ${row.court ? `<div class="kv sm"><span>ថ្លៃតារាង</span><b>${money(row.court)}</b></div>` : ""}
+      ${row.water ? `<div class="kv sm"><span>ថ្លៃទឹក</span><b>${money(row.water)}</b></div>` : ""}
+      ${row.coco ? `<div class="kv sm"><span>ទឹកដូង</span><b>${money(row.coco)}</b></div>` : ""}
+      ${row.debt ? `<div class="kv sm"><span>ជំពាក់ពីមុន</span><b>${money(row.debt)}</b></div>` : ""}
+    </div>
+    <div class="method" id="pMethod">${methods()}</div>
+    ${t ? `<div class="muted">អ្នកកាន់លុយ៖ <b>${esc(t.name)}</b>${t.aba ? ` · ABA ${esc(t.aba)}${t.aba_name ? ` (${esc(t.aba_name)})` : ""}` : ""}</div>` : '<div class="muted">មិនទាន់កំណត់អ្នកកាន់លុយ។</div>'}
+    ${t && t.link ? `<div class="btn-row"><button class="btn" type="button" id="pOpen">បើក ABA / KHQR</button></div>` : ""}
+    <div class="muted" style="margin-top:10px">ក្រោយចុច អ្នកកាន់លុយនឹងបញ្ជាក់ថាបានទទួល។</div>`, (el) => {
+    el.querySelector("#pMethod").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-m]"); if (!b) return; method = b.dataset.m; haptic("light"); el.querySelector("#pMethod").innerHTML = methods();
+    });
+    const o = el.querySelector("#pOpen"); if (o) o.addEventListener("click", () => openPay());
+  });
+}
+function openPay() {
+  const link = S.treasurer && S.treasurer.link; if (!link) return;
+  if (tg.openLink && tg.initData) tg.openLink(link); else window.open(link, "_blank");
+}
+function onPayRow(name) {
+  const row = S.money.rows.find((r) => r.name === name); if (!row) return;
+  const mine = name === S.me.on_roster || (S.me.linked && name === S.me.linked);
+  if (isHolder()) {
+    if (row.paid) confirmBox(`ដកការបញ្ជាក់ថា «${name}» បានបង់?`, () => call("unpay", { name }));
+    else confirmBox(`បញ្ជាក់ថាបានទទួល ${money(row.amount)} ពី «${name}»?`, () => call("confirm", { name }));
+  } else if (mine && !row.paid) openClaim(row);
 }
 
 // ------------------------------------------------------------------ admin
+function profileLine(p) {
+  const roles = (p.roles || []).map((r) => S.roles[r]).filter(Boolean);
+  return [p.level_label, p.lefty ? "ដៃឆ្វេង" : "ដៃស្តាំ", roles.join(", ")].filter(Boolean).join(" · ");
+}
 function viewAdmin() {
   const q = adminSearch.toLowerCase();
-  const players = S.players.filter((p) => !q || p.name.toLowerCase().includes(q));
-  const lv = (p) => `<select class="input lvl" data-act="level" data-name="${esc(p.name)}" aria-label="កម្រិត">${[["setter", "សេត"], [3, "កម្រិត 3"], [2, "កម្រិត 2"], [1, "កម្រិត 1"]].map(([v, l]) => `<option value="${v}" ${String(p.level) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
-  const prow = players.map((p) => `<div class="row">${avatar(p.name, "sm")}<div class="grow"><div class="name">${esc(p.name)}</div><div class="sub">${p.lefty ? "វាយដៃឆ្វេង" : "ដៃស្តាំ"}</div></div>
-      ${lv(p)}<button type="button" class="switch ${p.lefty ? "on" : ""}" data-act="lefty" data-name="${esc(p.name)}" aria-label="ដៃឆ្វេង"></button>
-      <button class="icon-btn" type="button" data-act="del-player" data-name="${esc(p.name)}" aria-label="លុប">${I.trash}</button></div>`).join("");
+  const players = S.players.filter((p) => !q || p.name.toLowerCase().includes(q) || (p.nick || "").toLowerCase().includes(q));
+  const prow = players.map((p) => `<div class="row tap" data-act="edit-player" data-name="${esc(p.name)}">${avatar(p.name, "sm")}
+      <div class="grow"><div class="name">${esc(p.name)}${p.nick ? ` <span class="muted">(${esc(p.nick)})</span>` : ""}</div><div class="sub-line">${esc(profileLine(p))}</div></div>
+      <span class="muted">›</span></div>`).join("");
   const crow = S.courts.map((c) => `<div class="row"><div class="grow"><div class="name">${esc(c.key)}. ${esc(c.name)}</div><div class="sub">${c.link ? "មាន Map" : "គ្មាន Map"}</div></div>
       <button class="icon-btn" type="button" data-act="del-court" data-key="${esc(c.key)}" aria-label="លុប">${I.trash}</button></div>`).join("");
+  const t = S.treasurer;
   return `
+    <section class="card"><div class="card-head"><span class="card-title">អ្នកកាន់លុយ</span>
+      <button class="link-btn" type="button" data-act="treasurer">${I.edit}${t ? "កែ" : "កំណត់"}</button></div>
+      ${t ? `<div class="row">${avatar(t.name, "sm")}<div class="grow"><div class="name">${esc(t.name)}</div><div class="sub-line">${t.aba ? `ABA ${esc(t.aba)}${t.aba_name ? ` · ${esc(t.aba_name)}` : ""}` : "សាច់ប្រាក់"}${t.link ? " · មានតំណបង់" : ""}</div></div></div>`
+        : '<div class="empty" style="padding:8px">មិនទាន់កំណត់។ អ្នកកាន់លុយអាចបញ្ជាក់ការបង់ប្រាក់។</div>'}</section>
     <section class="card"><div class="card-head"><span class="card-title">កីឡាករ · ${S.players.length}</span>
       <button class="link-btn" type="button" data-act="add-player">${I.plus}បន្ថែម</button></div>
       <input class="input search" id="adminSearch" placeholder="ស្វែងរកឈ្មោះ…" value="${esc(adminSearch)}">
       ${prow || '<div class="empty">រកមិនឃើញ។</div>'}
-      <div class="foot-note">កម្រិត និងដៃឆ្វេង ប្រើសម្រាប់ចាប់គូអោយស្មើគ្នា។</div></section>
+      <div class="foot-note">ចុចឈ្មោះដើម្បីកែ ដៃ តួនាទី កម្រិត។ ការចាប់គូប្រើព័ត៌មាននេះអោយក្រុមស្មើគ្នា។</div></section>
     <section class="card"><div class="card-head"><span class="card-title">តារាង · ${S.courts.length}</span>
       <button class="link-btn" type="button" data-act="add-court">${I.plus}បន្ថែម</button></div>${crow || '<div class="empty">មិនមានតារាង។</div>'}</section>`;
 }
@@ -801,13 +906,64 @@ function openIam() {
   });
 }
 
-function openAddPlayer() {
+function openProfile(name) {
+  const p = S.players.find((x) => x.name === name) || { name: "", level: 2, lefty: false, roles: [], nick: "", note: "" };
+  const isNew = !name;
+  let level = String(p.level), lefty = !!p.lefty; const roles = new Set(p.roles || []);
+  const levels = [["3", "ជើងលើ"], ["2", "ជើងកណ្តាល"], ["1", "ជើងក្រោម"]];
+  if (level === "setter") levels.push(["setter", "សេ (គ្មានកម្រិត)"]);
+  const seg = (items, cur, attr) => items.map(([v, l]) => `<button type="button" data-${attr}="${v}" class="${String(cur) === String(v) ? "on" : ""}">${esc(l)}</button>`).join("");
+  const chips = () => Object.entries(S.roles).map(([k, l]) => `<button type="button" class="chip pick ${roles.has(k) ? "on" : ""}" data-role="${k}">${esc(l)}</button>`).join("");
   sheetMain = { text: "រក្សាទុក", fn: () => {
-    call("add_player", { name: $("pName").value, level: $("pLevel").value }).then((r) => { if (r) closeSheet(); });
+    const nm = isNew ? $("pName").value.trim() : name;
+    if (!nm) { toast(ERRORS.bad_name, true); return; }
+    call("profile", { name: nm, level, lefty, roles: Array.from(roles), nick: $("pNick").value, note: $("pNote").value })
+      .then((r) => { if (r) closeSheet(); });
   } };
-  openSheet(`<h3>បន្ថែមកីឡាករ</h3>
-    <div class="field"><label for="pName">ឈ្មោះ</label><input class="input" id="pName" placeholder="Sok Dara" maxlength="40"></div>
-    <div class="field"><label for="pLevel">កម្រិត</label><select class="input" id="pLevel"><option value="1">កម្រិត 1</option><option value="2" selected>កម្រិត 2</option><option value="3">កម្រិត 3</option><option value="setter">សេត</option></select></div>`);
+  openSheet(`<h3>${isNew ? "បន្ថែមកីឡាករ" : esc(name)}</h3>
+    ${isNew ? `<div class="field"><label for="pName">ឈ្មោះ</label><input class="input" id="pName" placeholder="Sok Dara" maxlength="40"></div>` : ""}
+    <div class="field"><label>កម្រិត</label><div class="seg" id="pLevel" style="margin:0">${seg(levels, level, "lv")}</div></div>
+    <div class="field"><label>ដៃ</label><div class="seg" id="pHand" style="margin:0">${seg([["0", "ដៃស្តាំ"], ["1", "ដៃឆ្វេង"]], lefty ? "1" : "0", "hand")}</div></div>
+    <div class="field"><label>តួនាទី (ជ្រើសបានច្រើន)</label><div class="chips" id="pRoles">${chips()}</div>
+      <div class="muted" style="margin-top:6px">សេសារ៉េ៖ ទាំងសេ ទាំងជើងក្រោម ក្នុងមួយ Set</div></div>
+    <div class="two"><div class="field"><label for="pNick">ឈ្មោះហៅក្រៅ</label><input class="input" id="pNick" maxlength="30" value="${esc(p.nick || "")}"></div>
+      <div class="field"><label for="pNote">ចំណាំ</label><input class="input" id="pNote" maxlength="120" value="${esc(p.note || "")}"></div></div>
+    ${isNew ? "" : `<div class="center"><button class="link-btn danger" type="button" id="pDel">${I.trash}ដកចេញពីបញ្ជីកីឡាករ</button></div>`}`, (el) => {
+    el.querySelector("#pLevel").addEventListener("click", (e) => { const b = e.target.closest("button[data-lv]"); if (!b) return; level = b.dataset.lv; haptic("light"); el.querySelector("#pLevel").innerHTML = seg(levels, level, "lv"); });
+    el.querySelector("#pHand").addEventListener("click", (e) => { const b = e.target.closest("button[data-hand]"); if (!b) return; lefty = b.dataset.hand === "1"; haptic("light"); el.querySelector("#pHand").innerHTML = seg([["0", "ដៃស្តាំ"], ["1", "ដៃឆ្វេង"]], lefty ? "1" : "0", "hand"); });
+    el.querySelector("#pRoles").addEventListener("click", (e) => { const b = e.target.closest("button[data-role]"); if (!b) return; const k = b.dataset.role; if (roles.has(k)) roles.delete(k); else roles.add(k); b.classList.toggle("on"); haptic("light"); });
+    const d = el.querySelector("#pDel");
+    if (d) d.addEventListener("click", () => confirmBox(`ដក «${name}» ចេញពីបញ្ជីកីឡាករ?`, () => call("remove_player", { name }).then((r) => { if (r) closeSheet(); })));
+  });
+}
+function openProfileView(name) {
+  const p = S.players.find((x) => x.name === name);
+  sheetMain = null;
+  if (S.me.is_admin && p) { openProfile(name); return; }
+  const roles = p ? (p.roles || []).map((r) => S.roles[r]).filter(Boolean) : [];
+  openSheet(`<div class="row" style="border:0">${avatar(name)}<div class="grow"><h3 style="margin:0">${esc(name)}</h3>${p && p.nick ? `<div class="muted">${esc(p.nick)}</div>` : ""}</div></div>
+    ${p ? `<div class="card" style="padding:8px 14px"><div class="kv sm"><span>កម្រិត</span><b>${esc(p.level_label)}</b></div>
+      <div class="kv sm"><span>ដៃ</span><b>${p.lefty ? "ដៃឆ្វេង" : "ដៃស្តាំ"}</b></div>
+      <div class="kv sm"><span>តួនាទី</span><b>${esc(roles.join(", ") || "-")}</b></div>
+      ${p.note ? `<div class="kv sm"><span>ចំណាំ</span><b>${esc(p.note)}</b></div>` : ""}</div>` : '<div class="empty">មិនមានក្នុងបញ្ជីកីឡាករ។</div>'}`);
+}
+function openCoconut() {
+  const b = S.coconut || { count: 0, price: 3000 };
+  sheetMain = { text: "រក្សាទុក", fn: () => call("coconut", { count: $("cCount").value || 0, price: $("cPrice").value || 0 }).then((r) => { if (r) closeSheet(); }) };
+  openSheet(`<h3>🥥 ចាក់ទឹកដូង</h3>
+    <div class="two"><div class="field"><label for="cCount">ចំនួនផ្លែ / ប្រកួត</label><input class="input" id="cCount" type="number" min="0" max="50" inputmode="numeric" value="${b.count || ""}" placeholder="5"></div>
+      <div class="field"><label for="cPrice">តម្លៃមួយផ្លែ (៛)</label><input class="input" id="cPrice" type="number" min="0" inputmode="numeric" value="${b.price || 3000}"></div></div>
+    <div class="muted">រាល់ប្រកួតដែលកត់ពិន្ទុ ក្រុមចាញ់ចែកគ្នាបង់តម្លៃទឹកដូងសរុប។ ស្មើគ្នា មិនគិត។ ដាក់ 0 ដើម្បីបិទ។</div>`);
+}
+function openTreasurer() {
+  const t = S.treasurer || { name: "", aba: "", aba_name: "", link: "" };
+  sheetMain = { text: "រក្សាទុក", fn: () => call("treasurer", { name: $("tName").value, aba: $("tAba").value.trim(), aba_name: $("tAbaName").value, link: $("tLink").value.trim() }).then((r) => { if (r) closeSheet(); }) };
+  openSheet(`<h3>អ្នកកាន់លុយ</h3>
+    <div class="field"><label for="tName">ឈ្មោះ (ពីបញ្ជីកីឡាករ)</label><select class="input" id="tName"><option value="">— មិនកំណត់ —</option>${S.players.map((p) => `<option value="${esc(p.name)}" ${p.name === t.name ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
+    <div class="two"><div class="field"><label for="tAba">លេខគណនី ABA</label><input class="input" id="tAba" inputmode="numeric" placeholder="000 000 000" value="${esc(t.aba || "")}"></div>
+      <div class="field"><label for="tAbaName">ឈ្មោះគណនី</label><input class="input" id="tAbaName" maxlength="40" value="${esc(t.aba_name || "")}"></div></div>
+    <div class="field"><label for="tLink">តំណ ABA Pay / KHQR (ស្រេចចិត្ត)</label><input class="input" id="tLink" inputmode="url" placeholder="https://pay.ababank.com/…" value="${esc(t.link || "")}"></div>
+    <div class="muted">អ្នកកាន់លុយត្រូវភ្ជាប់គណនី Telegram ទៅឈ្មោះរបស់ខ្លួន (ចុចឈ្មោះខាងលើស្តាំ «ខ្ញុំគឺ…») ទើបអាចបញ្ជាក់ការបង់ប្រាក់បាន។</div>`);
 }
 
 function openAddCourt() {
@@ -844,17 +1000,20 @@ $("view").addEventListener("click", (e) => {
     case "vote": if (S.me.my_vote !== name) call("vote", { name }); break;
     case "mvp-close": confirmBox("បិទការបោះឆ្នោត និងប្រកាស MVP ក្នុង Group?", () => call("mvp_close")); break;
     case "calc": openCalc(); break;
-    case "paid": call("paid", { name }); break;
-    case "add-player": openAddPlayer(); break;
+    case "pay-row": onPayRow(name); break;
+    case "settle": confirmBox("ផ្ញើតារាងទូទាត់ចុងក្រោយទៅក្នុង Group?", () => call("settle")); break;
+    case "copy":
+      try { navigator.clipboard.writeText(el.dataset.v).then(() => toast("បានចម្លងលេខគណនី")); } catch (x) { toast(el.dataset.v); }
+      break;
+    case "open-pay": openPay(); break;
+    case "coconut": openCoconut(); break;
+    case "treasurer": openTreasurer(); break;
+    case "edit-player": openProfile(name); break;
+    case "profile-view": openProfileView(name); break;
+    case "add-player": openProfile(""); break;
     case "add-court": openAddCourt(); break;
-    case "lefty": call("lefty", { name }); break;
-    case "del-player": confirmBox(`ដក «${name}» ចេញពីបញ្ជីកីឡាករ?`, () => call("remove_player", { name })); break;
     case "del-court": confirmBox("លុបតារាងនេះ?", () => call("del_court", { key: el.dataset.key })); break;
   }
-});
-$("view").addEventListener("change", (e) => {
-  const el = e.target.closest('[data-act="level"]');
-  if (el) { el.blur(); call("add_player", { name: el.dataset.name, level: el.value }); }
 });
 $("view").addEventListener("input", (e) => {
   if (e.target.id !== "adminSearch") return;
