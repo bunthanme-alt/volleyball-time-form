@@ -4,10 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>khvolleyball</title>
+<link rel="preconnect" href="https://khvolleyball-telegram-bot.onrender.com" crossorigin>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+// Ask the server for the data right away, while the rest of the page and the font are still loading.
+(function () {
+  try {
+    var w = window.Telegram && window.Telegram.WebApp;
+    if (!w || !w.initData || ["localhost", "127.0.0.1"].indexOf(location.hostname) >= 0) return;
+    var q = new URLSearchParams(w.initData);
+    var r = (w.initDataUnsafe && w.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("tgWebAppStartParam") || q.get("start_param") || "";
+    if (!r) { var u = w.initDataUnsafe && w.initDataUnsafe.user; if (u && u.id) r = "p" + u.id; }
+    window.__kvEarly = { ref: r, p: fetch("https://khvolleyball-telegram-bot.onrender.com/api/state", {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ initData: w.initData, ref: r }) }) };
+  } catch (e) { }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- The font does not hold up the first screen: it is applied when it arrives. -->
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root {
   --bg: var(--tg-theme-secondary-bg-color, #f1f3f6);
@@ -232,6 +248,10 @@ body.sheet-open .fallback-main { bottom: calc(12px + env(safe-area-inset-bottom)
   background: rgba(17,24,39,.92); color: #fff; font-size: 14px; transition: all .2s; pointer-events: none; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { background: rgba(185,28,28,.95); }
+.sync-pill { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); z-index: 29; transform: translate(-50%, -12px);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 92vw; padding: 6px 14px; border-radius: 999px;
+  font-size: 12.5px; color: #fff; background: rgba(15,23,42,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sync-pill.show { opacity: 1; transform: translate(-50%, 0); }
 .state-screen { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 12px; padding: 24px; text-align: center; }
 .state-screen .logo { width: 56px; height: 56px; border-radius: 16px; }
@@ -435,23 +455,26 @@ async function call(action, data = {}, opts = {}) {
   if (busy && !opts.quiet) return null;
   if (!opts.quiet) { busy = true; setMainBusy(true); }
   try {
-    const res = await fetch(`${API_BASE}/api/${action}`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    const early = window.__kvEarly; window.__kvEarly = null;
+    const send = () => fetch(`${API_BASE}/api/${action}`, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
       body: JSON.stringify(Object.assign({ initData: INIT_DATA, ref: ref() }, data)),
     });
+    const res = (action === "state" && early && early.ref === ref() && API_BASE === DEFAULT_API)
+      ? await early.p.catch(send) : await send();
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) {
       const msg = ERRORS[out.error] || `${ERRORS.server_error} (${res.status})`;
-      if (opts.fatal) throw { msg, code: out.error };
+      if (opts.fatal) throw { msg, code: out.error, status: res.status };
       if (!opts.quiet) { toast(msg, true); haptic("error"); }
       return null;
     }
-    S = out.state;
+    S = out.state; stale = false; syncPill(false); saveCache(S);
     if (!(opts.quiet && userIsTyping())) render();
     if (out.toast && !opts.quiet) { toast(out.toast); haptic("ok"); }
     return out;
   } catch (e) {
-    if (opts.fatal) throw (e && e.msg ? e : { msg: ERRORS.network });
+    if (opts.fatal) throw (e && e.msg ? e : { msg: ERRORS.network, net: true });
     if (!opts.quiet) { toast(ERRORS.network, true); haptic("error"); }
     return null;
   } finally {
@@ -1028,13 +1051,44 @@ function screen(title, text, withRetry) {
     <div class="muted">${esc(text)}</div>${withRetry ? `<button class="btn primary" style="flex:none;padding:11px 26px" type="button" id="retry">${I.refresh}សាកម្ដងទៀត</button>` : ""}</div>`;
   if (withRetry) $("retry").addEventListener("click", start);
 }
+// The last data seen on this phone is shown at once while the server answers (it can take up to a minute
+// to wake on Render Free). Kept for 2 days, per group and per Telegram account.
+let stale = false;
+function cacheKey() {
+  let uid = ""; try { uid = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || ""; } catch (x) { }
+  return `kv-state:${ref()}:${uid}`;
+}
+function saveCache(st) { try { localStorage.setItem(cacheKey(), JSON.stringify({ t: Date.now(), s: st })); } catch (x) { } }
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(cacheKey()) || "null");
+    if (c && c.s && Date.now() - c.t < 2 * 86400000) return c.s;
+  } catch (x) { }
+  return null;
+}
+function dropCache() { try { localStorage.removeItem(cacheKey()); } catch (x) { } }
+function syncPill(on, text) {
+  let p = $("syncPill");
+  if (!p) { p = document.createElement("div"); p.id = "syncPill"; p.className = "sync-pill"; p.setAttribute("role", "status"); document.body.appendChild(p); }
+  if (text) p.textContent = text;
+  p.classList.toggle("show", !!on);
+}
 async function start() {
   if (!INIT_DATA) { screen("សូមបើកក្នុង Telegram", "សូមចុចប៊ូតុង «📱 បើក App» នៅក្នុង Group ក្រុមបាល់ទះ។", false); return; }
-  $("view").innerHTML = `<div class="state-screen"><div class="spinner"></div><div class="muted" id="loadMsg">កំពុងផ្ទុក…</div></div>`;
-  const slow = setTimeout(() => { const m = $("loadMsg"); if (m) m.textContent = "កំពុងដាស់ Server… អាចចំណាយពេលរហូតដល់ 1 នាទី"; }, 3500);
+  if (!S) {
+    const cached = loadCache();
+    if (cached) { S = cached; stale = true; render(); syncPill(true, "កំពុងធ្វើបច្ចុប្បន្នភាព…"); }
+    else $("view").innerHTML = `<div class="state-screen"><div class="spinner"></div><div class="muted" id="loadMsg">កំពុងផ្ទុក…</div></div>`;
+  }
+  const slow = setTimeout(() => {
+    const m = $("loadMsg"); if (m) m.textContent = "កំពុងដាស់ Server… អាចចំណាយពេលរហូតដល់ 1 នាទី";
+    if (stale) syncPill(true, "កំពុងដាស់ Server… ទិន្នន័យខាងក្រោមជាទិន្នន័យចុងក្រោយ");
+  }, 3500);
   try {
     await call("state", {}, { quiet: true, fatal: true });
   } catch (e) {
+    if (stale && e.net) { syncPill(true, "មិនអាចភ្ជាប់ Server · កំពុងសាកម្ដងទៀត…"); setTimeout(start, 5000); return; }
+    dropCache(); S = null; stale = false; syncPill(false);
     screen("មិនអាចបើកបាន", e.msg || ERRORS.network, true);
   } finally { clearTimeout(slow); }
 }
